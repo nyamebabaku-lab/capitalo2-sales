@@ -66,6 +66,7 @@ export default function More() {
         <Toggle checked={!!dark} onChange={(d) => savePrefs({ dark: d })} label={<span className="flex items-center gap-2"><Moon className="h-4 w-4" />Dark mode</span>} />
       </Card>
       <div className="grid gap-2">
+        {!DEMO && me.role === 'manager' && <ShopStaff me={me} />}
         {!DEMO && <ChangePin />}
         <Button variant="outline" size="lg" onClick={signOut}><LogOut className="h-5 w-5" />Sign out</Button>
         {DEMO && <Button variant="ghost" onClick={async () => { if (confirm('Start the demo again with fresh sample data?')) { await demo.reset(); await clearSaved((k) => k === 'o2stock-demo'); location.reload(); } }}><RotateCcw className="h-4 w-4" />Reset demo data</Button>}
@@ -109,5 +110,40 @@ function ChangePin() {
         </Modal>
       )}
     </>
+  );
+}
+
+/** A shop manager gives their own attendants a new one-time starting PIN (e.g. a forgotten PIN). */
+function ShopStaff({ me }) {
+  const staff = useStore((s) => s.db.staff).filter((x) => x.role === 'attendant' && x.shop_id === me.shop_id && x.active !== false);
+  const [who, setWho] = useState(null);
+  const [pin, setPin] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!staff.length) return null;
+  const make = () => { for (;;) { const p = String(Math.floor(100000 + Math.random() * 900000)); if (!/^(\d)\1+$/.test(p) && !'0123456789'.includes(p) && !'9876543210'.includes(p)) return p; } };
+  const go = async () => {
+    setBusy(true);
+    try { await api.setPin(who.id, pin); await sync(); toast.success('Starting PIN set', `${who.name} signs in with ${pin} once, then chooses their own.`); setWho(null); } catch (e) { toast.error('Could not set the PIN', friendly(e)); } finally { setBusy(false); }
+  };
+  return (
+    <Card className="p-4">
+      <p className="mb-1 flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4" />My shop staff</p>
+      <p className="mb-2 text-xs text-slate-500">Someone forgot their PIN and can’t get the text? Give them a new starting PIN.</p>
+      <ul className="divide-y divide-slate-100 dark:divide-white/5">
+        {staff.map((x) => (
+          <li key={x.id} className="flex items-center gap-2 py-2 text-sm">
+            <span className="min-w-0 flex-1 truncate">{x.name} <span className="text-xs text-slate-500">{x.phone}{x.pin_temp ? ' · has not chosen own PIN yet' : ''}</span></span>
+            <Button size="sm" variant="soft" onClick={() => { setWho(x); setPin(make()); }}>New PIN</Button>
+          </li>
+        ))}
+      </ul>
+      {who && (
+        <Modal open title={`New starting PIN for ${who.name}`} onClose={() => setWho(null)} footer={<Button className="w-full" loading={busy} onClick={go}>Set starting PIN</Button>}>
+          <p className="text-sm">Tell {who.name.split(' ')[0]} this PIN in person:</p>
+          <p className="my-3 text-center text-3xl font-black tracking-[.3em]">{pin}</p>
+          <p className="text-xs text-slate-500">Their old PIN stops working. They sign in with this once and must then choose their own. Needs internet.</p>
+        </Modal>
+      )}
+    </Card>
   );
 }

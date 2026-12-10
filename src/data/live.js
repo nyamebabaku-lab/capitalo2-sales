@@ -37,6 +37,9 @@ export const live = {
   /** Owner only: gives a staff member their sign-in (phone + PIN), or a new PIN. The staff row must already be saved. */
   async setPin(staffId, pin) { return fn('set_pin', { staff_id: staffId, pin }); },
   /** Anyone signed in chooses their own PIN (also clears the owner's one-time starting PIN). */
+  /** Forgot PIN: text a one-time code to the registered phone, then set a new PIN with it. */
+  async forgotPin(phone) { return fn('forgot', { phone: cleanPhone(phone) }); },
+  async resetPin(phone, code, pin) { return fn('reset', { phone: cleanPhone(phone), code, pin }); },
   async changeMyPin(pin, oldPin) { return fn('my_pin', { pin, old_pin: oldPin || undefined }); },
   async push(op) {
     if (op.t !== 'put') return;

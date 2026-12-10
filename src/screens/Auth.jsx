@@ -79,6 +79,8 @@ function SignIn({ preset }) {
   const [phone, setPhone] = useState(preset || '');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  if (forgot) return <ForgotPin phone={phone} onDone={(p) => { setPhone(p); setPin(''); setForgot(false); }} />;
   const go = async (e) => {
     e?.preventDefault();
     if (!phoneOk(phone)) { toast.error('Enter your phone number', 'e.g. 024 123 4567'); return; }
@@ -91,7 +93,7 @@ function SignIn({ preset }) {
       <Field label={<Lbl>Phone number</Lbl>}><Input className={dark} inputMode="tel" autoComplete="tel" placeholder="024 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
       <Field label={<Lbl>PIN</Lbl>}><Input className={`${dark} tracking-[.5em]`} type="password" inputMode="numeric" maxLength={6} autoComplete="current-password" placeholder="••••" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} /></Field>
       <Button size="lg" className="w-full !bg-accent-500 !text-brand-950 hover:!bg-accent-400" loading={busy}><LogIn className="h-5 w-5" />Sign in</Button>
-      <p className="text-center text-xs text-brand-100/50">Forgot your PIN? Ask the owner to reset it.</p>
+      <button type="button" onClick={() => setForgot(true)} className="block w-full text-center text-sm font-semibold text-accent-300">Forgot your PIN?</button>
     </form>
   );
 }
@@ -159,5 +161,52 @@ export function ChoosePin({ name }) {
         <Button size="lg" variant="ghost" className="w-full !text-white/70" type="button" onClick={signOut}><LogOut className="h-5 w-5" />Sign out</Button>
       </form>
     </Shell>
+  );
+}
+
+/** Forgot PIN: a code is texted to the phone registered for this person; with it they choose a new PIN. */
+function ForgotPin({ phone: start, onDone }) {
+  const [phone, setPhone] = useState(start || '');
+  const [step, setStep] = useState('phone');
+  const [f, setF] = useState({ code: '', pin: '', pin2: '' });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const send = async (e) => {
+    e?.preventDefault();
+    if (!phoneOk(phone)) return toast.error('Enter your phone number', 'e.g. 024 123 4567');
+    setBusy(true);
+    try { const r = await api.forgotPin(phone); setNote(r?.message || ''); setStep('code'); } catch (err) { setNote(friendly(err)); } finally { setBusy(false); }
+  };
+  const save = async (e) => {
+    e?.preventDefault();
+    if (!/^\d{6}$/.test(f.code)) return toast.error('Enter the 6-digit code from the text');
+    if (!pinOk(f.pin)) return toast.error('Choose a PIN', '4 to 6 digits');
+    if (f.pin !== f.pin2) return toast.error('The two PINs are different');
+    setBusy(true);
+    try { await api.resetPin(phone, f.code, f.pin); toast.success('New PIN saved', 'Sign in with it now.'); onDone(phone); } catch (err) { toast.error('Could not reset the PIN', friendly(err)); } finally { setBusy(false); }
+  };
+  const num = (k, n, auto) => <Input className={`${dark} tracking-[.3em]`} type={k === 'code' ? 'text' : 'password'} inputMode="numeric" autoComplete={auto} maxLength={n} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/\D/g, '') })} />;
+  return (
+    <form onSubmit={step === 'phone' ? send : save} className="space-y-4">
+      <p className="text-sm font-bold">Reset your PIN</p>
+      {step === 'phone' ? (
+        <>
+          <Field label={<Lbl>Your phone number</Lbl>}><Input className={dark} inputMode="tel" autoComplete="tel" placeholder="024 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+          <p className="text-xs text-brand-100/60">We text a 6-digit code to this number. It must be the number your manager or the owner registered for you.</p>
+          {note && <p className="rounded-xl bg-white/10 p-3 text-sm">{note}</p>}
+          <Button size="lg" className="w-full !bg-accent-500 !text-brand-950 hover:!bg-accent-400" loading={busy}>Text me a code</Button>
+        </>
+      ) : (
+        <>
+          {note && <p className="rounded-xl bg-white/10 p-3 text-sm">{note}</p>}
+          <Field label={<Lbl>Code from the text</Lbl>}>{num('code', 6, 'one-time-code')}</Field>
+          <Field label={<Lbl>New PIN (4 to 6 digits)</Lbl>}>{num('pin', 6, 'new-password')}</Field>
+          <Field label={<Lbl>Type it again</Lbl>}>{num('pin2', 6, 'new-password')}</Field>
+          <Button size="lg" className="w-full !bg-accent-500 !text-brand-950 hover:!bg-accent-400" loading={busy}><KeyRound className="h-5 w-5" />Save new PIN</Button>
+          <button type="button" onClick={send} className="block w-full text-center text-xs text-brand-100/60">No text after a minute? Send again</button>
+        </>
+      )}
+      <button type="button" onClick={() => onDone(phone)} className="block w-full text-center text-sm text-brand-100/70">Back to sign in</button>
+    </form>
   );
 }

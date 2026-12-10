@@ -1,7 +1,7 @@
 {
   "name": "capital-o2-daily-sales-returns",
   "productName": "Capital O2 Daily Sales Returns",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Capital O2 Natural Health — daily sales returns, stock and deposits",
   "author": "Capital O2 Natural Health Ltd",
   "main": "main.cjs",

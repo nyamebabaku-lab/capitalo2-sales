@@ -334,6 +334,8 @@ export const demo = {
   async ownerExists() { return true; },
   async setPin() { return { ok: true }; },
   async changeMyPin() {},
+  async forgotPin() { throw new Error('In the demo every PIN is 1234.'); },
+  async resetPin() {},
   async reset() { db = { v: 9, ...seed() }; await save(); },
 };
 

@@ -3,6 +3,9 @@
 //   set_pin — owner only: creates the sign-in for a staff member already added in the app (same id as their staff row), or resets it.
 //             This is a one-time STARTING PIN: the person must choose their own PIN the first time they sign in.
 //   my_pin  — any signed-in staff member chooses their own PIN (first sign-in, or later under More).
+//   forgot  — "Forgot PIN?": texts a 6-digit code to the phone registered for that person (10 min, 5 tries, 1 text a minute, 5 a day).
+//   reset   — phone + that code + new PIN.
+// Shop managers may give their OWN shop's attendants a new starting PIN; the owner can for anyone.
 // Sign-in email is <phone>@phone.o2stock.app and the password is "o2s-<PIN>" (the app does this).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -26,6 +29,20 @@ async function findUserByEmail(e: string) {
   return null;
 }
 
+// Reset codes are stored only as an HMAC (staff rows are readable by colleagues, so a plain hash of 6 digits would be guessable).
+async function hmac(text: string) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env('O2STOCK_HOOK_SECRET') || env('SUPABASE_SERVICE_ROLE_KEY')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function sms(phone: string, text: string) {
+  const r = await fetch(`https://api.mnotify.com/api/sms/quick?key=${env('O2STOCK_MNOTIFY_API_KEY')}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ recipient: [phone], sender: 'CapitalO2', message: text, is_schedule: false, schedule_date: '' }) });
+  const j = await r.json().catch(() => ({}));
+  return { ok: j.status === 'success' };
+}
+
 /** Makes or updates the sign-in whose id is the staff row's id. */
 async function upsertLogin(id: string, phone: string, pin: string) {
   const e = email(phone);
@@ -46,8 +63,49 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     const pin = String(body.pin || '');
+
+    if (body.action === 'forgot') {
+      const phone = local(body.phone);
+      const sent = { ok: true, message: 'If this number belongs to a staff member, a code is on its way by SMS.' };
+      if (!phone) return json({ error: 'Enter your phone number.' }, 400);
+      if (!env('O2STOCK_MNOTIFY_API_KEY')) return json({ error: 'Text messages are not set up yet. Ask your shop manager or the owner for a new starting PIN.' }, 503);
+      const { data: rows } = await admin.from('staff').select('id, data').eq('data->>phone', phone).limit(1);
+      const st = rows?.[0];
+      if (!st || st.data.active === false) return json(sent); // never say whether a number is registered
+      const r = st.data.reset || {};
+      const now = Date.now();
+      const today = new Date().toISOString().slice(0, 10);
+      const sentToday = r.day === today ? r.count || 0 : 0;
+      if (r.sent_at && now - Date.parse(r.sent_at) < 60_000) return json({ error: 'Wait a minute before asking for another code.' }, 429);
+      if (sentToday >= 5) return json({ error: 'Too many codes today. Ask your shop manager or the owner.' }, 429);
+      const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+      const reset = { hash: await hmac(`${st.id}:${code}`), expires: new Date(now + 10 * 60_000).toISOString(), tries: 0, sent_at: new Date(now).toISOString(), day: today, count: sentToday + 1 };
+      await admin.from('staff').update({ data: { ...st.data, reset } }).eq('id', st.id);
+      const res = await sms(phone, `Capital O2: your PIN reset code is ${code}. It expires in 10 minutes. Never share it with anyone.`);
+      if (!res.ok) return json({ error: 'The text could not be sent. Try again, or ask your shop manager.' }, 502);
+      return json(sent);
+    }
+
     if (!pinOk(pin)) return json({ error: 'The PIN must be 4 to 6 digits.' }, 400);
     if (weak(pin)) return json({ error: 'That PIN is too easy to guess. Avoid 1234, 0000 and similar.' }, 400);
+
+    if (body.action === 'reset') {
+      const phone = local(body.phone);
+      const { data: rows } = await admin.from('staff').select('id, data').eq('data->>phone', phone).limit(1);
+      const st = rows?.[0];
+      const r = st?.data?.reset;
+      const bad = () => json({ error: 'That code is not right or has expired. Ask for a new one.' }, 400);
+      if (!st || st.data.active === false || !r?.hash) return bad();
+      if (Date.parse(r.expires) < Date.now() || (r.tries || 0) >= 5) return bad();
+      if (r.hash !== await hmac(`${st.id}:${String(body.code || '').trim()}`)) {
+        await admin.from('staff').update({ data: { ...st.data, reset: { ...r, tries: (r.tries || 0) + 1 } } }).eq('id', st.id);
+        return bad();
+      }
+      await upsertLogin(st.id, st.data.phone, pin);
+      const { reset: _r, ...rest } = st.data;
+      await admin.from('staff').update({ data: { ...rest, reset: { day: r.day, count: r.count }, pin_temp: false, pin_set_at: new Date().toISOString() } }).eq('id', st.id);
+      return json({ ok: true });
+    }
 
     if (body.action === 'setup') {
       const code = env('O2STOCK_SETUP_CODE');
@@ -73,9 +131,10 @@ Deno.serve(async (req) => {
       const { data: who } = await admin.auth.getUser(token);
       if (!who?.user) return json({ error: 'Please sign in again.' }, 401);
       const { data: me } = await admin.from('staff').select('data').eq('id', who.user.id).single();
-      if (me?.data?.role !== 'owner' || me?.data?.active === false) return json({ error: 'Only the owner can set PINs.' }, 403);
+      if (!me || me.data.active === false || !['owner', 'manager'].includes(me.data.role)) return json({ error: 'Only the owner or a shop manager can give a starting PIN.' }, 403);
       const { data: st } = await admin.from('staff').select('data').eq('id', String(body.staff_id || '')).single();
       if (!st) return json({ error: 'Save the staff member first (it needs internet), then set the PIN.' }, 404);
+      if (me.data.role === 'manager' && (st.data.role !== 'attendant' || !st.data.shop_id || st.data.shop_id !== me.data.shop_id)) return json({ error: 'Managers can only reset PINs for attendants in their own shop.' }, 403);
       if (!local(st.data.phone)) return json({ error: 'This staff member has no valid phone number.' }, 400);
       await upsertLogin(String(body.staff_id), st.data.phone, pin);
       await admin.from('staff').update({ data: { ...st.data, pin_temp: true } }).eq('id', String(body.staff_id));
