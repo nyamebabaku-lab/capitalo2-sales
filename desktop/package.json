@@ -1,0 +1,50 @@
+{
+  "name": "capital-o2-daily-sales-returns",
+  "productName": "Capital O2 Daily Sales Returns",
+  "version": "1.0.1",
+  "description": "Capital O2 Natural Health — daily sales returns, stock and deposits",
+  "author": "Capital O2 Natural Health Ltd",
+  "main": "main.cjs",
+  "private": true,
+  "build": {
+    "appId": "com.capitalo2.returns.desktop",
+    "productName": "Capital O2 Daily Sales Returns",
+    "directories": {
+      "output": "out"
+    },
+    "files": [
+      "main.cjs",
+      "app/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Capital O2 Sales Returns",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "artifactName": "Capital-O2-Sales-Returns-Setup-${version}.${ext}"
+    },
+    "afterPack": "./after-pack.cjs"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "png-to-ico": "^2.1.8",
+    "resedit": "^2.0.3"
+  }
+}
