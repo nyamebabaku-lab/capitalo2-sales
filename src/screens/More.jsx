@@ -10,6 +10,7 @@ import { pinOk } from '../lib/format';
 import { useMaps } from '../lib/useData';
 import { ROLES } from '../data/tables';
 import { DEMO, APP_NAME, COMPANY } from '../config';
+import { PAGE_FEATURE } from '../lib/features';
 import { demo } from '../data/demo';
 import { clearSaved } from '../lib/idbStorage';
 import { ago } from '../lib/format';
@@ -22,6 +23,7 @@ export default function More() {
   const lastSync = useStore((s) => s.lastSync);
   const syncing = useStore((s) => s.syncing);
   const err = useStore((s) => s.syncError);
+  const features = useStore((s) => s.device?.features);
   const links = [
     (me.role === 'attendant' || me.role === 'manager') && { to: '/dayend', icon: ClipboardList, label: 'Day-end totals' },
     me.role !== 'warehouse' && { to: '/expenses', icon: Wallet, label: 'Expenses' },
@@ -35,7 +37,7 @@ export default function More() {
     me.role === 'owner' && { to: '/alerts', icon: MessageSquareText, label: 'SMS & WhatsApp alerts' },
     me.role === 'attendant' && { to: '/transfers', icon: Truck, label: 'Deliveries to my shop' },
     me.role === 'manager' && { to: '/stock', icon: Package, label: 'Stock in my shop' },
-  ].filter(Boolean);
+  ].filter(Boolean).filter((l) => features?.[PAGE_FEATURE[l.to]] !== false);
   return (
     <div className="animate-fade-in space-y-4">
       <PageHead title="More" />

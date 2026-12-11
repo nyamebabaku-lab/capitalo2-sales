@@ -334,6 +334,10 @@ export const demo = {
   async ownerExists() { return true; },
   async setPin() { return { ok: true }; },
   async changeMyPin() {},
+  // Tests can preview Super Admin switches by saving JSON under o2stock-demo-device (e.g. {"features":{"reports":false}}).
+  async checkin() { let x = {}; try { x = JSON.parse(localStorage.getItem('o2stock-demo-device') || '{}'); } catch { /* none */ } return { status: 'approved', allowed: true, features: {}, commands: {}, ...x }; },
+  async ack() {},
+  async latestRelease() { return null; },
   async forgotPin() { throw new Error('In the demo every PIN is 1234.'); },
   async resetPin() {},
   async reset() { db = { v: 9, ...seed() }; await save(); },

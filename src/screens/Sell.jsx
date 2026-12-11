@@ -6,7 +6,7 @@ import { today } from '../lib/dates';
 import { isHQ } from '../data/tables';
 import { Card, PageHead, Button, Input, Field, Modal, Stepper, Pill, Toggle, cx } from '../components/ui';
 import { toast } from '../components/toast';
-import { useMe, useSettings, recordSale, useDb } from '../data/store';
+import { useMe, useSettings, recordSale, useDb, useFeature } from '../data/store';
 import { useCatalog, useLevels } from '../lib/useData';
 import { onHand, packUnits } from '../lib/stock';
 import { saleTotals, parseDiscount, payOk } from '../lib/sales';
@@ -18,7 +18,9 @@ export default function Sell() {
   const shopId = me.shop_id;
   const settings = useSettings();
   const { currency: cur } = settings;
-  const loyalty = { ...DEFAULT_LOYALTY, ...(settings.loyalty || {}) };
+  const loyaltyOn = useFeature('loyalty');
+  const custOn = useFeature('customers');
+  const loyalty = { ...DEFAULT_LOYALTY, ...(settings.loyalty || {}), ...(loyaltyOn ? {} : { on: false }) };
   const customers = useDb('customers');
   const allSales = useDb('sales');
   const payments = useDb('payments');
@@ -111,7 +113,7 @@ export default function Sell() {
               })}
             </ul>
           )}
-          <div className="mb-3"><CustomerPicker value={customerId} onChange={(id) => { setCustomerId(id); setUsePoints(false); }} /></div>
+          {custOn && <div className="mb-3"><CustomerPicker value={customerId} onChange={(id) => { setCustomerId(id); setUsePoints(false); }} /></div>}
           {cust && (
             <div className="mb-3 space-y-1 text-xs text-slate-500">
               {keyPct > 0 && <p className="font-semibold text-brand-700 dark:text-brand-300">Key account price: {keyPct}% off</p>}

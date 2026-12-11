@@ -11,7 +11,7 @@ OutFile "out\Capital-O2-Sales-Returns-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\${SHORT}"
 InstallDirRegKey HKCU "${UNINST}" "InstallLocation"
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
+SetCompressor /SOLID zlib
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "CompanyName" "Capital O2 Natural Health Ltd"

@@ -1,9 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
+import { deviceId } from './device';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const supabase = url && key
-  ? createClient(url, key, { db: { schema: 'o2stock' }, auth: { storageKey: 'o2stock-auth', persistSession: true, autoRefreshToken: true } })
+  ? createClient(url, key, { db: { schema: 'o2stock' }, auth: { storageKey: 'o2stock-auth', persistSession: true, autoRefreshToken: true }, global: { headers: { 'x-device-id': deviceId() } } })
   : null;
 
 /** True when the error is "no internet" rather than a real refusal. */

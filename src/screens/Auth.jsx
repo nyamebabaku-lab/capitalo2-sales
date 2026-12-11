@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { LogIn, LogOut, RefreshCw, ShieldAlert, KeyRound } from 'lucide-react';
+import { LogIn, LogOut, RefreshCw, ShieldAlert, KeyRound, Download } from 'lucide-react';
+import { shortCode } from '../lib/device';
 import { Button, Field, Input } from '../components/ui';
 import { toast } from '../components/toast';
 import { signIn, signOut, sync, api } from '../data/store';
@@ -208,5 +209,37 @@ function ForgotPin({ phone: start, onDone }) {
       )}
       <button type="button" onClick={() => onDone(phone)} className="block w-full text-center text-sm text-brand-100/70">Back to sign in</button>
     </form>
+  );
+}
+
+/** Device control: waiting for approval, blocked, or locked to another shop / person. */
+export function DeviceGate({ device }) {
+  const [busy, setBusy] = useState(false);
+  const again = async () => { setBusy(true); try { await sync(); } finally { setBusy(false); } };
+  const blocked = device.status === 'blocked';
+  const pending = device.status === 'pending';
+  return (
+    <Shell title={blocked ? 'This device is blocked' : pending ? 'Waiting for approval' : 'Not allowed on this device'}
+      sub={blocked ? 'The system administrator has blocked this phone / computer. Contact your manager or the owner.'
+        : pending ? 'This is a new device. The system administrator must approve it before it can be used. Read them the device code below.'
+          : 'This device is set up for another shop or other staff only. Sign out and use your own device.'}>
+      <div className="mb-4 rounded-2xl bg-white/5 p-4 text-center">
+        <p className="text-xs text-brand-100/60">Device code</p>
+        <p className="font-mono text-2xl font-black tracking-widest">{shortCode()}</p>
+        {device.name && <p className="mt-1 text-xs text-brand-100/60">{device.name}</p>}
+      </div>
+      {!blocked && <Button size="lg" className="mb-3 w-full !bg-accent-500 !text-brand-950" loading={busy} onClick={again}><RefreshCw className="h-5 w-5" />Check again</Button>}
+      <Button size="lg" variant="outline" className="w-full !bg-transparent !text-white" onClick={signOut}><LogOut className="h-5 w-5" />Sign out</Button>
+    </Shell>
+  );
+}
+
+/** A required update: old versions stop until the new one is installed. */
+export function MustUpdate({ release }) {
+  return (
+    <Shell title="Update needed" sub={`Version ${release.version} is required to keep using the app.${release.notes ? ` ${release.notes}` : ''}`}>
+      <a href={release.url} target="_blank" rel="noreferrer" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent-500 font-bold text-brand-950"><Download className="h-5 w-5" />Download update</a>
+      <p className="mt-3 text-center text-xs text-brand-100/60">Open the downloaded file to install it over this version. Your data stays.</p>
+    </Shell>
   );
 }

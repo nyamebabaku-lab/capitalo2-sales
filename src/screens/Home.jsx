@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ShoppingCart, Wallet, Smartphone, HandCoins, AlertTriangle, CalendarClock, Receipt, ClipboardList, Store, TrendingUp, TrendingDown, PackageOpen, ClipboardCheck } from 'lucide-react';
+import { ShoppingCart, Wallet, Smartphone, HandCoins, AlertTriangle, CalendarClock, Receipt, ClipboardList, Store, TrendingUp, TrendingDown, PackageOpen, ClipboardCheck, Download } from 'lucide-react';
 import { Card, PageHead, Stat, Pill, Button, Empty } from '../components/ui';
 import { countTodo } from '../lib/counts';
 import { useStore, useMe, useSettings } from '../data/store';
@@ -50,6 +50,7 @@ export default function Home() {
     <div className="animate-fade-in space-y-5">
       <PageHead title={`${greet()}, ${me.name.split(' ')[0]}`} sub={`${ROLES[me.role].label}${myLoc ? ` · ${maps.shops[myLoc]?.name}` : ' · all shops'}`} />
 
+      <UpdateBanner />
       <TodoBanner me={me} maps={maps} />
       <DepositBanner me={me} maps={maps} cur={cur} />
       <CountBanner me={me} maps={maps} />
@@ -220,5 +221,17 @@ function CountBanner({ me, maps }) {
         </Link>
       ))}
     </div>
+  );
+}
+
+/** Super Admin published a newer version of this app. */
+function UpdateBanner() {
+  const r = useStore((s) => s.release);
+  if (!r?.url) return null;
+  return (
+    <a href={r.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl bg-brand-600 p-4 text-white shadow">
+      <Download className="h-6 w-6 shrink-0" />
+      <span className="min-w-0 flex-1"><span className="block font-bold">Update available — version {r.version}</span><span className="block text-xs text-white/80">{r.notes || 'Tap to download, then open the file to install. Your data stays.'}</span></span>
+    </a>
   );
 }

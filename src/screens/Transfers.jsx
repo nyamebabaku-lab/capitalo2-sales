@@ -3,7 +3,7 @@ import { Truck, Send, PackageCheck, ArrowRight, Plus, Trash2, Search, ClipboardC
 import { PhotoPicker, Thumb, Viewer } from '../components/Photos';
 import { Card, PageHead, Button, Input, Select, Field, Modal, Pill, Segment, Empty, cx } from '../components/ui';
 import { toast } from '../components/toast';
-import { useStore, useMe, issueTransfer, receiveTransfer, cancelTransfer, requestStock, resolveShort, returnGoods } from '../data/store';
+import { useStore, useFeature, useMe, issueTransfer, receiveTransfer, cancelTransfer, requestStock, resolveShort, returnGoods } from '../data/store';
 import { useLevels, useMaps, useLocations, useCatalog } from '../lib/useData';
 import { onHand, batchesAt } from '../lib/stock';
 import { STATUS, KINDS, RETURN_REASONS, kindOf, differences, totalUnits, transferNo } from '../lib/transfers';
@@ -35,6 +35,7 @@ export default function Transfers() {
   const [modal, setModal] = useState(null);
   const list = mine.filter((tabs.find((t) => t.id === tab) || tabs[0]).f);
   const wh = loc.warehouses[0];
+  const returnsOn = useFeature('returns');
   const canSend = me.role === 'manager' || me.role === 'warehouse' || me.role === 'owner';
 
   return (
@@ -44,7 +45,7 @@ export default function Transfers() {
           <div className="-mt-2 mb-4 flex flex-wrap gap-2">
             {me.role !== 'warehouse' && me.role !== 'owner' && <Button variant="soft" size="sm" className="whitespace-nowrap" onClick={() => setModal({ kind: 'request' })}><Plus className="h-4 w-4" />Request</Button>}
             <Button size="sm" className="whitespace-nowrap" onClick={() => setModal({ kind: 'issue' })}><Send className="h-4 w-4" />{me.role === 'manager' ? 'Send to a shop' : 'Issue stock'}</Button>
-            {me.role === 'manager' && wh && <Button variant="outline" size="sm" className="whitespace-nowrap" onClick={() => setModal({ kind: 'return' })}><Undo2 className="h-4 w-4" />Return to warehouse</Button>}
+            {me.role === 'manager' && wh && returnsOn && <Button variant="outline" size="sm" className="whitespace-nowrap" onClick={() => setModal({ kind: 'return' })}><Undo2 className="h-4 w-4" />Return to warehouse</Button>}
           </div>
       )}
       <div className="mb-4 overflow-x-auto"><Segment value={tab} onChange={setTab} options={tabs} /></div>

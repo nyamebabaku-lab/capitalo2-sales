@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Users, Star, Search, UserPlus, HandCoins, MessageSquare, Trophy, PieChart, Settings2, Send, Phone, Gift } from 'lucide-react';
 import { Card, PageHead, Button, Input, Field, Select, Modal, Pill, Segment, Empty, Stat, Toggle, cx } from '../components/ui';
 import { toast } from '../components/toast';
-import { useMe, useSettings, useDb, saveCustomer, recordRepayment, textCustomers, put } from '../data/store';
+import { useMe, useSettings, useDb, saveCustomer, recordRepayment, textCustomers, put, useFeature } from '../data/store';
 import { useMaps, useLocations } from '../lib/useData';
 import { CustomerForm, cleanCustomer } from '../components/CustomerPicker';
 import { pointsFor, debtFor, debtors, customerStats, segment, breakdown, SEGMENTS, AGE_BUCKETS, HEALTH, KEY_GROUPS, DEFAULT_LOYALTY, DEFAULT_CREDIT } from '../lib/customers';
@@ -27,11 +27,13 @@ const useCustomerData = () => {
 export default function Customers() {
   const me = useMe();
   const hq = isHQ(me);
+  const marketingOn = useFeature('marketing');
   const tabs = [
     { id: 'all', label: 'Customers' },
     { id: 'top', label: 'Top customers' },
     { id: 'debt', label: 'Debtors' },
-    ...(hq ? [{ id: 'sms', label: 'Texts' }, { id: 'insight', label: 'Insights' }, { id: 'setup', label: 'Settings' }] : []),
+    ...(hq && marketingOn ? [{ id: 'sms', label: 'Texts' }] : []),
+    ...(hq ? [ { id: 'insight', label: 'Insights' }, { id: 'setup', label: 'Settings' }] : []),
   ];
   const [tab, setTab] = useState('all');
   const [open, setOpen] = useState(null); // customer id | 'new'

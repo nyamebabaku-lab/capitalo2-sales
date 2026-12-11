@@ -6,7 +6,7 @@ import { IS_NATIVE, APP_ROLE, APP_ROLES, DEMO } from './config';
 import Layout from './components/Layout';
 import { Toasts } from './components/ui';
 import { FullLogo, BrandBackdrop } from './components/Logo';
-import Auth, { NoProfile, WrongApp, ChoosePin } from './screens/Auth';
+import Auth, { NoProfile, WrongApp, ChoosePin, DeviceGate, MustUpdate } from './screens/Auth';
 import Home from './screens/Home';
 import Sell from './screens/Sell';
 import Sales from './screens/Sales';
@@ -80,7 +80,13 @@ function useNotices(me, maps, depTodo) {
   useEffect(() => { if (me && notifyState() === 'native') askNotify().catch(() => {}); }, [me]);
 }
 
-function navFor(role, todo, depCount, cntCount) {
+import { PAGE_FEATURE } from './lib/features';
+const offFor = (features) => (n) => features?.[PAGE_FEATURE[n.to]] !== false;
+
+function navFor(role, todo, depCount, cntCount, features) {
+  return navItems(role, todo, depCount, cntCount).filter(offFor(features));
+}
+function navItems(role, todo, depCount, cntCount) {
   const home = { to: '/', end: true, icon: HomeIcon, label: 'Home' };
   const sell = { to: '/sell', icon: ShoppingCart, label: 'Sell' };
   const sales = { to: '/sales', icon: Receipt, label: 'Sales' };
@@ -125,6 +131,8 @@ export default function App() {
     document.documentElement.classList.toggle('dark', !!dark);
     if (IS_NATIVE) import('@capacitor/status-bar').then(({ StatusBar }) => StatusBar.setBackgroundColor({ color: dark || !me ? '#0c2510' : '#fafaf9' }).catch(() => {}));
   }, [dark, me]);
+  const device = useStore((st) => st.device);
+  const release = useStore((st) => st.release);
   useSyncLoop(hydrated && !!session);
 
   let body;
@@ -132,27 +140,30 @@ export default function App() {
   else if (!session) body = <Auth />;
   else if (!me) body = lastSync ? <NoProfile /> : <Splash />;
   else if (APP_ROLE && !APP_ROLES[APP_ROLE]?.includes(me.role)) body = <WrongApp />;
+  else if (!DEMO && device && !device.allowed && device.status !== 'unknown') body = <DeviceGate device={device} />;
+  else if (release?.required) body = <MustUpdate release={release} />;
   else if (!DEMO && me.pin_temp) body = <ChoosePin name={me.name} />;
   else {
     const r = me.role;
     const canSell = r === 'attendant' || r === 'manager';
+    const on = (f) => device?.features?.[f] !== false;
     body = (
       <Routes>
-        <Route element={<Layout nav={navFor(r, todo, todoCount(depTodo), cntCount)} sub={me.shop_id ? shops[me.shop_id]?.name : undefined} />}>
+        <Route element={<Layout nav={navFor(r, todo, todoCount(depTodo), cntCount, device?.features)} sub={me.shop_id ? shops[me.shop_id]?.name : undefined} />}>
           <Route index element={<Home />} />
           {canSell && <Route path="sell" element={<Sell />} />}
-          {canSell && <Route path="dayend" element={<DayEnd />} />}
+          {canSell && on('dayend') && <Route path="dayend" element={<DayEnd />} />}
           {r !== 'warehouse' && <Route path="sales" element={<Sales />} />}
-          <Route path="counts" element={<Counts />} />
-          {r !== 'warehouse' && <Route path="customers" element={<Customers />} />}
+          {on('counts') && <Route path="counts" element={<Counts />} />}
+          {r !== 'warehouse' && on('customers') && <Route path="customers" element={<Customers />} />}
           {r === 'owner' && <Route path="alerts" element={<Alerts />} />}
-          {(r === 'manager' || isHQ(me)) && <Route path="reports" element={<Reports />} />}
-          {(r === 'manager' || isHQ(me)) && <Route path="deposits" element={<Deposits />} />}
-          {r !== 'warehouse' && <Route path="expenses" element={<Expenses />} />}
+          {(r === 'manager' || isHQ(me)) && on('reports') && <Route path="reports" element={<Reports />} />}
+          {(r === 'manager' || isHQ(me)) && on('deposits') && <Route path="deposits" element={<Deposits />} />}
+          {r !== 'warehouse' && on('expenses') && <Route path="expenses" element={<Expenses />} />}
           <Route path="stock" element={<Stock />} />
           <Route path="products" element={<Products />} />
           {r === 'owner' && <Route path="team" element={<Team />} />}
-          <Route path="transfers" element={<Transfers />} />
+          {on('transfers') && <Route path="transfers" element={<Transfers />} />}
           <Route path="more" element={<More />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

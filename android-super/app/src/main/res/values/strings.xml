@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">O2 Super Admin</string>
+    <string name="title_activity_main">O2 Super Admin</string>
+    <string name="package_name">com.capitalo2.returns.superadmin</string>
+    <string name="custom_url_scheme">com.capitalo2.returns.superadmin</string>
+</resources>

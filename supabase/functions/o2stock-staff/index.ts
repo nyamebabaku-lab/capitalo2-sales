@@ -5,12 +5,14 @@
 //   my_pin  — any signed-in staff member chooses their own PIN (first sign-in, or later under More).
 //   forgot  — "Forgot PIN?": texts a 6-digit code to the phone registered for that person (10 min, 5 tries, 1 text a minute, 5 a day).
 //   reset   — phone + that code + new PIN.
+//   super_setup — makes the one Super Admin (the developer, above the owner), needs O2STOCK_SUPER_CODE, only while none exists.
+//             Super Admin sign-in is <phone>@super.o2stock.app, separate from any staff sign-in.
 // Shop managers may give their OWN shop's attendants a new starting PIN; the owner can for anyone.
 // Sign-in email is <phone>@phone.o2stock.app and the password is "o2s-<PIN>" (the app does this).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const env = (k: string) => Deno.env.get(k) || '';
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-device-id', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const admin = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { db: { schema: 'o2stock' }, auth: { persistSession: false } });
 const local = (p: string) => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? `0${d.slice(-9)}` : ''; };
@@ -104,6 +106,21 @@ Deno.serve(async (req) => {
       await upsertLogin(st.id, st.data.phone, pin);
       const { reset: _r, ...rest } = st.data;
       await admin.from('staff').update({ data: { ...rest, reset: { day: r.day, count: r.count }, pin_temp: false, pin_set_at: new Date().toISOString() } }).eq('id', st.id);
+      return json({ ok: true });
+    }
+
+    if (body.action === 'super_setup') {
+      const code = env('O2STOCK_SUPER_CODE');
+      if (!code || String(body.code || '').trim().toUpperCase() !== code.toUpperCase()) return json({ error: 'That set-up code is not right.' }, 403);
+      const { data: sup } = await admin.from('super_admins').select('user_id').limit(1);
+      if (sup?.length) return json({ error: 'The Super Admin already exists. Sign in instead.' }, 409);
+      const phone = local(body.phone);
+      const name = String(body.name || '').trim();
+      if (!phone || !name || !/^\d{6}$/.test(pin) || weak(pin)) return json({ error: 'Enter your name, phone number and a 6-digit PIN that is not too simple.' }, 400);
+      const { data: u, error } = await admin.auth.admin.createUser({ email: `${phone}@super.o2stock.app`, password: password(pin), email_confirm: true, user_metadata: { app: 'o2stock-super', name } });
+      if (error) throw error;
+      const { error: e2 } = await admin.from('super_admins').insert({ user_id: u.user.id });
+      if (e2) { await admin.auth.admin.deleteUser(u.user.id); throw e2; }
       return json({ ok: true });
     }
 

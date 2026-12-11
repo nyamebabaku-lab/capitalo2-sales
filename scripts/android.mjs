@@ -9,7 +9,7 @@ const apk = args.includes('--apk');
 const apps = args.filter((a) => !a.startsWith('--'));
 const list = apps.length ? apps : ['shop', 'manager'];
 const VERSION = process.env.VERSION_CODE || '1';
-const FILE = { shop: 'Capital-O2-Shop', manager: 'Capital-O2-Manager' };
+const FILE = { shop: 'Capital-O2-Shop', manager: 'Capital-O2-Manager', super: 'O2-Super-Admin' };
 const env = { ...process.env, JAVA_HOME: process.env.JAVA_HOME || `${homedir()}/jdk21`, ANDROID_HOME: process.env.ANDROID_HOME || `${homedir()}/android-sdk`, VERSION_CODE: VERSION };
 env.PATH = `${env.JAVA_HOME}/bin:${env.PATH}`;
 env.LD_LIBRARY_PATH = `${homedir()}/.cache/chromium-libs/root/usr/lib/x86_64-linux-gnu`;

@@ -41,6 +41,11 @@ export const live = {
   async forgotPin(phone) { return fn('forgot', { phone: cleanPhone(phone) }); },
   async resetPin(phone, code, pin) { return fn('reset', { phone: cleanPhone(phone), code, pin }); },
   async changeMyPin(pin, oldPin) { return fn('my_pin', { pin, old_pin: oldPin || undefined }); },
+  /** Reports this device in; returns its status, feature switches and any sign-out / wipe command. */
+  async checkin(id, info) { return ok(await need().rpc('device_checkin', { p_id: id, p_info: info })); },
+  async ack(id, kind) { ok(await need().rpc('device_ack', { p_id: id, p_kind: kind })); },
+  /** Newest published version of this app. */
+  async latestRelease(app) { const r = ok(await need().from('releases').select('data').eq('data->>app', app).order('server_ts', { ascending: false }).limit(1)); return r?.[0]?.data || null; },
   async push(op) {
     if (op.t !== 'put') return;
     const row = strip(op.row);

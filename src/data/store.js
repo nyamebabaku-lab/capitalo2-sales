@@ -19,10 +19,12 @@ import { countMoves } from '../lib/counts';
 import { holdLoc } from '../lib/stock';
 import { intlPhone, plain } from '../lib/messages';
 import { onHand } from '../lib/stock';
+import { deviceId, deviceInfo, APP_KIND, BUILD } from '../lib/device';
+import { clearSaved } from '../lib/idbStorage';
 
 export const api = DEMO ? demo : live;
 
-const empty = () => ({ session: null, db: emptyDb(), outbox: [], cursor: null, lastSync: null });
+const empty = () => ({ session: null, db: emptyDb(), outbox: [], cursor: null, lastSync: null, device: null, release: null });
 
 export const useStore = create(
   persist(
@@ -38,13 +40,41 @@ export const useStore = create(
       name: STORE_KEY,
       version: 1,
       storage: createJSONStorage(() => idbStorage),
-      partialize: (s) => ({ session: s.session, db: s.db, outbox: s.outbox, cursor: s.cursor, lastSync: s.lastSync, prefs: s.prefs }),
+      partialize: (s) => ({ session: s.session, db: s.db, outbox: s.outbox, cursor: s.cursor, lastSync: s.lastSync, prefs: s.prefs, device: s.device }),
       onRehydrateStorage: () => () => useStore.setState({ hydrated: true }),
     },
   ),
 );
 const set = (p) => useStore.setState(p);
 const get = () => useStore.getState();
+
+// ------------------------------------------------------------------ device control (Super Admin)
+/** Reports in; carries out a sign-out / wipe the Super Admin asked for. Returns true when the app must stop. */
+async function checkin() {
+  const id = deviceId();
+  const d = await api.checkin(id, deviceInfo());
+  set({ device: d });
+  if (d?.commands?.wipe) {
+    await api.ack(id, 'wipe').catch(() => {});
+    try { await api.signOut(); } catch { /* offline */ }
+    await clearSaved((k) => k.startsWith('o2stock'));
+    set({ ...empty() });
+    location.reload();
+    return true;
+  }
+  if (d?.commands?.signout) {
+    await api.ack(id, 'signout').catch(() => {});
+    if (get().outbox.length) await flush().catch(() => {});
+    try { await api.signOut(); } catch { /* offline */ }
+    set({ ...empty() });
+    return true;
+  }
+  if (APP_KIND !== 'web' && BUILD) api.latestRelease(APP_KIND).then((r) => set({ release: r && Number(r.code) > BUILD ? r : null })).catch(() => {});
+  return !!d && !d.allowed && d.status !== 'unknown';
+}
+/** Is a feature switched on for this device? (Super Admin switches; on unless switched off.) */
+export const useFeature = (name) => useStore((s) => s.device?.features?.[name] !== false);
+export const featureOn = (name) => get().device?.features?.[name] !== false;
 
 // ------------------------------------------------------------------ sync
 let flushing = null;
@@ -90,6 +120,7 @@ export async function sync() {
   if (!s.session || s.syncing) return;
   set({ syncing: true });
   try {
+    try { if (await checkin()) return; } catch (e) { if (isNetwork(e)) throw e; /* device control not available: carry on */ }
     await flush();
     const { rows, cursor } = await api.pull(get().cursor);
     merge(rows);
