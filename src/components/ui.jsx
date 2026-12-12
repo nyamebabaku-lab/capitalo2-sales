@@ -53,7 +53,7 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/50 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
-      <div className={cx('max-h-[92vh] w-full overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-slide-up sm:rounded-3xl sm:animate-fade-in dark:bg-ink-900 flex flex-col', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')} onClick={(e) => e.stopPropagation()}>
+      <div className={cx('max-h-[92vh] w-full overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-slide-up sm:rounded-3xl sm:animate-fade-in dark:bg-ink-900 flex flex-col', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-white/5">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">{title}</h3>
           <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5" aria-label="Close"><X className="h-5 w-5" /></button>

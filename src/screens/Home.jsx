@@ -91,7 +91,7 @@ export default function Home() {
 
       {isHQ(me) && <ShopsToday sales={sales} cur={cur} shops={loc.shops} td={td} />}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 font-bold"><AlertTriangle className="h-4 w-4 text-amber-500" />Reorder needed</h2>

@@ -263,7 +263,7 @@ function ReturnModal({ fromId, warehouses, onClose }) {
         <p className="text-sm text-slate-500">For expired, damaged or faulty goods. They leave your stock now and wait at the warehouse (not for sale) until the owner decides.</p>
         {warehouses.length > 1 && <Field label="To"><Select value={toId} onChange={(e) => setToId(e.target.value)}>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</Select></Field>}
         {expired.length > 0 && <Button variant="soft" size="sm" onClick={addExpired}><Wand2 className="h-4 w-4" />Add all expired stock ({expired.reduce((a, e) => a + e.qty, 0)})</Button>}
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Field label="Item"><Select value={pick.variant_id} onChange={(e) => setPick({ ...pick, variant_id: e.target.value, batch_id: '' })}><option value="">Choose…</option>{inStock.map((v) => <option key={v.id} value={v.id}>{maps.vname(v.id)} ({onHand(lv, fromId, v.id)})</option>)}</Select></Field>
           <Field label="Batch"><Select value={pick.batch_id} disabled={!bs.length} onChange={(e) => setPick({ ...pick, batch_id: e.target.value })}>{bs.map((b) => <option key={b.batch_id || 'none'} value={b.batch_id || ''}>{label(b)}</option>)}</Select></Field>
           <Field label="Reason"><Select value={pick.reason} onChange={(e) => setPick({ ...pick, reason: e.target.value })}>{Object.entries(RETURN_REASONS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>

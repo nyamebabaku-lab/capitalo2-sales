@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Home as HomeIcon, ShoppingCart, Receipt, Boxes, Package, Menu, Users, Truck, Landmark, BarChart3, ClipboardCheck, Contact } from 'lucide-react';
 import { useStore, sync, useMe, savePrefs } from './data/store';
-import { IS_NATIVE, APP_ROLE, APP_ROLES, DEMO } from './config';
+import { IS_NATIVE, APP_ROLE, APP_ROLES, DEMO, VIDEO } from './config';
 import Layout from './components/Layout';
 import { Toasts } from './components/ui';
 import { FullLogo, BrandBackdrop } from './components/Logo';
@@ -144,7 +144,7 @@ export default function App() {
   else if (APP_ROLE && !APP_ROLES[APP_ROLE]?.includes(me.role)) body = <WrongApp />;
   else if (!DEMO && device && !device.allowed && device.status !== 'unknown') body = <DeviceGate device={device} />;
   else if (release?.required) body = <MustUpdate release={release} />;
-  else if (!DEMO && me.pin_temp) body = <ChoosePin name={me.name} />;
+  else if ((!DEMO || VIDEO) && me.pin_temp) body = <ChoosePin name={me.name} />;
   else if (device?.features?.opening !== false && needsOpening(me, counts, shops)) body = <Opening />;
   else {
     const r = me.role;

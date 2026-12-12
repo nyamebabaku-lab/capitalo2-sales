@@ -5,7 +5,7 @@ import { toast } from '../components/toast';
 import { useDb, put, kick, flush, api } from '../data/store';
 import { friendly } from '../lib/supabase';
 import { ROLES } from '../data/tables';
-import { DEMO } from '../config';
+import { DEMO, VIDEO } from '../config';
 import { DEMO_PIN } from '../data/demo';
 import { cleanPhone, phoneOk, pinOk } from '../lib/format';
 
@@ -19,7 +19,7 @@ export default function Team() {
     <div className="animate-fade-in space-y-6">
       <section>
         <PageHead title="Shops & warehouse" sub={`${shops.filter((s) => s.kind === 'shop' && s.active !== false).length} shops`} right={<Button onClick={() => setShop({ kind: 'shop' })}><Plus className="h-4 w-4" />Add</Button>} />
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {sorted.map((s) => (
             <Card key={s.id} className={`flex items-center gap-3 p-4 ${s.active === false ? 'opacity-60' : ''}`}>
               <span className="rounded-xl bg-brand-50 p-2.5 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">{s.kind === 'warehouse' ? <Warehouse className="h-5 w-5" /> : <Store className="h-5 w-5" />}</span>
@@ -79,13 +79,13 @@ function StaffModal({ person, shops, staff, onClose }) {
   const [busy, setBusy] = useState(false);
   // Live: a new person, or a new phone number, needs a PIN (their sign-in is phone + PIN).
   const phoneChanged = person.id && cleanPhone(person.phone) !== cleanPhone(f.phone);
-  const needPin = !DEMO && (!person.id || phoneChanged);
+  const needPin = (!DEMO || VIDEO) && (!person.id || phoneChanged);
   const ok = f.name.trim() && phoneOk(f.phone) && !dup && (!needsShop || f.shop_id) && (pin ? pinOk(pin) : !needPin);
   const save = async () => {
-    const row = put('staff', { ...f, name: f.name.trim(), phone: cleanPhone(f.phone), shop_id: needsShop ? f.shop_id : null, created_at: f.created_at || new Date().toISOString(), ...(!DEMO && pin ? { pin_temp: true } : {}) });
+    const row = put('staff', { ...f, name: f.name.trim(), phone: cleanPhone(f.phone), shop_id: needsShop ? f.shop_id : null, created_at: f.created_at || new Date().toISOString(), ...((!DEMO || VIDEO) && pin ? { pin_temp: true } : {}) });
     if (DEMO || !pin) {
       kick();
-      toast.success('Saved', DEMO && !person.id ? `They sign in with ${cleanPhone(f.phone)} and PIN ${DEMO_PIN}` : undefined);
+      toast.success('Saved', DEMO && !VIDEO && !person.id ? `They sign in with ${cleanPhone(f.phone)} and PIN ${DEMO_PIN}` : undefined);
       return onClose();
     }
     setBusy(true);
@@ -106,7 +106,7 @@ function StaffModal({ person, shops, staff, onClose }) {
         <Field label="Role"><Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value, shop_id: '' })}>{Object.entries(ROLES).map(([k, r]) => <option key={k} value={k}>{r.label}</option>)}</Select></Field>
         {needsShop && <Field label={f.role === 'warehouse' ? 'Warehouse' : 'Shop'}><Select value={f.shop_id || ''} onChange={(e) => setF({ ...f, shop_id: e.target.value })}><option value="">Choose…</option>{pool.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
         <Toggle checked={f.active !== false} onChange={(a) => setF({ ...f, active: a })} label="Can sign in" sub="Turn off when someone leaves." />
-        {!DEMO && (
+        {(!DEMO || VIDEO) && (
           <Field label={needPin ? 'Starting PIN (used once)' : 'Forgot their PIN? Give a new starting PIN'} hint="They sign in with it once, then must choose their own PIN that only they know.">
             <div className="flex gap-2">
               <Input inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} placeholder={needPin ? '' : 'leave empty to keep their PIN'} />
@@ -114,8 +114,8 @@ function StaffModal({ person, shops, staff, onClose }) {
             </div>
           </Field>
         )}
-        {!DEMO && person.id && person.pin_temp && <p className="text-xs text-amber-700">Has not chosen their own PIN yet.</p>}
-        {!person.id && DEMO && <p className="flex items-center gap-2 text-xs text-slate-500"><Users className="h-4 w-4" />Demo: new staff sign in with PIN {DEMO_PIN}.</p>}
+        {(!DEMO || VIDEO) && person.id && person.pin_temp && <p className="text-xs text-amber-700">Has not chosen their own PIN yet.</p>}
+        {!person.id && DEMO && !VIDEO && <p className="flex items-center gap-2 text-xs text-slate-500"><Users className="h-4 w-4" />Demo: new staff sign in with PIN {DEMO_PIN}.</p>}
       </div>
     </Modal>
   );

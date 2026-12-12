@@ -9,7 +9,7 @@ const ROLE = process.env.VITE_ROLE || '';
 
 export default defineConfig({
   base: './',
-  define: { 'import.meta.env.VITE_DEMO': JSON.stringify(DEMO ? '1' : ''), 'import.meta.env.VITE_ROLE': JSON.stringify(ROLE), 'import.meta.env.VITE_BUILD': JSON.stringify(process.env.VERSION_CODE || '0'), 'import.meta.env.VITE_VERSION': JSON.stringify(`1.0.${process.env.VERSION_CODE || '0'}`) },
+  define: { 'import.meta.env.VITE_DEMO': JSON.stringify(DEMO ? '1' : ''), 'import.meta.env.VITE_ROLE': JSON.stringify(ROLE), 'import.meta.env.VITE_VIDEO': JSON.stringify(process.env.VITE_VIDEO ? '1' : ''), 'import.meta.env.VITE_BUILD': JSON.stringify(process.env.VERSION_CODE || '0'), 'import.meta.env.VITE_VERSION': JSON.stringify(`1.0.${process.env.VERSION_CODE || '0'}`) },
   plugins: [
     react(),
     VitePWA({

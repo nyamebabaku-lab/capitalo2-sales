@@ -5,6 +5,9 @@ import { ymd, addDays } from '../lib/dates';
 import { cleanPhone } from '../lib/format';
 import { TABLES } from './tables';
 import { buildMessages } from '../lib/messages';
+import { VIDEO } from '../config';
+// Video mode only: the real shops, products and prices (a local copy, never committed).
+const REAL = VIDEO ? Object.values(import.meta.glob('./video-catalog.json', { eager: true, import: 'default' }))[0] || null : null;
 
 const KEY = 'o2stock-demoserver';
 export const DEMO_PIN = '1234';
@@ -56,9 +59,25 @@ function seed() {
     { id: 'L-mad', name: 'Madina Shop', kind: 'shop', area: 'Madina Market', phone: '0302000003', active: true },
     { id: 'L-ksi', name: 'Kumasi Adum Shop', kind: 'shop', area: 'Adum, Kumasi', phone: '0322000004', active: true },
   );
-  for (const u of DEMO_USERS) out.staff.push({ ...u, active: true, created_at: iso(t0) });
+  if (REAL) {
+    // The four demo locations take real names; the other real shops are added with no history yet.
+    const nm = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+    const real = REAL.shops.filter((x) => x.active !== false);
+    const as = { 'L-wh': 'Warehouse HQ', 'L-osu': 'Head Office Shop', 'L-mad': 'Madina Shop', 'L-ksi': 'Kumasi Mbrom Shop' };
+    for (const sh of out.shops) { const r = real.find((x) => nm(x.name) === as[sh.id]); sh.name = as[sh.id]; sh.area = nm(r?.area) || (sh.id === 'L-wh' ? 'Accra' : sh.area); }
+    for (const r of real) if (!Object.values(as).includes(nm(r.name))) out.shops.push({ id: r.id, name: nm(r.name), kind: r.kind, area: nm(r.area), phone: '', active: true });
+  }
+  for (const u of DEMO_USERS) out.staff.push({ ...u, active: true, created_at: iso(t0), ...(VIDEO && u.id === 'u-a1' ? { pin_temp: true } : {}) });
 
-  for (const [name, category, unit, sizes] of PRODUCTS) {
+  if (REAL) for (const p of REAL.products.filter((x) => x.active !== false)) {
+    out.products.push({ id: p.id, name: p.name.replace(/\s+/g, ' ').trim(), category: (p.category || '').trim(), unit: p.unit || 'bottle', active: true });
+    for (const v of REAL.variants.filter((x) => x.product_id === p.id && x.active !== false)) {
+      const level = Number(v.reorder_level) || 0;
+      out.variants.push({ id: v.id, product_id: p.id, name: v.name, sku: v.sku || '', barcode: '', price: Number(v.price), packs: v.packs || [], reorder_level: level, reorder_qty: Number(v.reorder_qty) || level * 2,
+        reorder: { 'L-wh': { level: Math.max(level, 6) * 6, qty: (v.packs?.[0]?.units || 12) * 6 } }, active: true });
+    }
+  }
+  else for (const [name, category, unit, sizes] of PRODUCTS) {
     const pid = id('p');
     out.products.push({ id: pid, name, category, unit, active: true });
     for (const [size, price, level] of sizes) {
@@ -88,7 +107,7 @@ function seed() {
     const b1 = { id: id('b'), variant_id: v.id, code: `B${between(1000, 9999)}`, expiry: addDays(td, between(10, 120)) };
     const b2 = { id: id('b'), variant_id: v.id, code: `B${between(1000, 9999)}`, expiry: addDays(td, between(250, 700)) };
     out.batches.push(b1, b2);
-    const per = v.packs[0].units;
+    const per = v.packs[0]?.units || 12;
     const q1 = per * between(9, 14);
     mv(start, 'L-wh', v.id, b1.id, q1, 'receive', null);
     add('L-wh', v.id, b1.id, q1);
@@ -107,7 +126,7 @@ function seed() {
       const lines = [];
       for (const v of out.variants) {
         if (trip > 0 && rand() < 0.45) continue; // top-ups only carry some items
-        const got = take('L-wh', v.id, between(v.reorder_level * 2, v.reorder_level * 3));
+        const lv0 = Math.max(v.reorder_level, 6); const got = take('L-wh', v.id, between(lv0 * 2, lv0 * 3));
         const qty = got.reduce((a2, x) => a2 + x.q, 0);
         if (!qty) continue;
         const short = rand() < 0.02 ? 1 : 0;
@@ -261,7 +280,7 @@ function seed() {
   const tOsu = id('t');
   const osuLines = [];
   for (const v of out.variants.slice(0, 5)) {
-    const got = take('L-wh', v.id, v.packs[0].units);
+    const got = take('L-wh', v.id, v.packs[0]?.units || 12);
     const qty = got.reduce((a2, x) => a2 + x.q, 0);
     if (!qty) continue;
     osuLines.push({ variant_id: v.id, qty, received: null, batches: got.map((x) => ({ batch_id: x.b, qty: x.q })) });
@@ -308,7 +327,7 @@ export const demo = {
     offline();
     await load(); await wait();
     const u = db.tables.staff.find((s) => cleanPhone(s.phone) === cleanPhone(phone) && s.active);
-    if (!u || String(pin) !== DEMO_PIN) throw new Error('Invalid login credentials');
+    if (!u || String(pin) !== String(u.pin || DEMO_PIN)) throw new Error('Invalid login credentials');
     db.current = u.id; await save();
     return { userId: u.id, phone: u.phone };
   },
@@ -342,14 +361,23 @@ export const demo = {
   },
   async ownerExists() { return true; },
   async setPin() { return { ok: true }; },
-  async changeMyPin() {},
+  async changeMyPin(pin) {
+    await load();
+    const u = db.tables.staff.find((s) => s.id === db.current);
+    if (u) { if (VIDEO) u.pin = String(pin); u.pin_temp = false; u.server_ts = ++db.clock; await save(); }
+  },
   // Tests can preview Super Admin switches by saving JSON under o2stock-demo-device (e.g. {"features":{"reports":false}}).
   async checkin() { let x = {}; try { x = JSON.parse(localStorage.getItem('o2stock-demo-device') || '{}'); } catch { /* none */ } return { status: 'approved', allowed: true, features: {}, commands: {}, ...x }; },
   async ack() {},
   async latestRelease() { return null; },
-  async forgotPin() { throw new Error('In the demo every PIN is 1234.'); },
-  async resetPin() {},
-  async reset() { db = { v: 9, ...seed() }; await save(); },
+  async forgotPin() { if (VIDEO) return { message: 'We sent a 6-digit code to your phone.' }; throw new Error('In the demo every PIN is 1234.'); },
+  async resetPin(phone, code, pin) {
+    if (!VIDEO) return;
+    await load();
+    const u = db.tables.staff.find((s) => cleanPhone(s.phone) === cleanPhone(phone));
+    if (u) { u.pin = String(pin); u.server_ts = ++db.clock; await save(); }
+  },
+  async reset() { db = { v: 10, ...seed() }; await save(); },
 };
 
 /** A drawn bank slip / MoMo screenshot for the sample deposits (the demo has no real photos). */

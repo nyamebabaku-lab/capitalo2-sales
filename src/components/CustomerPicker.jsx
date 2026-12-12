@@ -11,7 +11,7 @@ export function CustomerForm({ value, onChange, full = true, hq = false }) {
   const set = (k, x) => onChange({ ...v, [k]: x });
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Name"><Input value={v.name || ''} onChange={(e) => set('name', e.target.value)} /></Field>
         <Field label="Phone" error={v.phone && !phoneOk(v.phone) ? '10 digits, e.g. 0241234567' : null}><Input inputMode="tel" value={v.phone || ''} onChange={(e) => set('phone', e.target.value)} /></Field>
         <Field label="Area / town"><Input value={v.area || ''} onChange={(e) => set('area', e.target.value)} placeholder="e.g. Madina" /></Field>
@@ -19,7 +19,7 @@ export function CustomerForm({ value, onChange, full = true, hq = false }) {
       </div>
       {full && (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Birthday" hint="Day and month are enough"><Input type="date" value={v.birthday?.length === 10 ? v.birthday : ''} onChange={(e) => set('birthday', e.target.value)} /></Field>
             <Field label="Gender"><Select value={v.gender || ''} onChange={(e) => set('gender', e.target.value)}><option value="">—</option>{Object.entries(GENDERS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
             <Field label="How did they hear of us?"><Select value={v.heard || ''} onChange={(e) => set('heard', e.target.value)}><option value="">—</option>{HEARD.map((h) => <option key={h}>{h}</option>)}</Select></Field>

@@ -4,7 +4,7 @@ import { shortCode } from '../lib/device';
 import { Button, Field, Input } from '../components/ui';
 import { toast } from '../components/toast';
 import { signIn, signOut, sync, api } from '../data/store';
-import { DEMO, APP_NAME, COMPANY } from '../config';
+import { DEMO, VIDEO, APP_NAME, COMPANY } from '../config';
 import { friendly } from '../lib/supabase';
 import { phoneOk, pinOk } from '../lib/format';
 import { DEMO_USERS, DEMO_PIN } from '../data/demo';
@@ -39,7 +39,7 @@ export default function Auth() {
   return (
     <Shell title="Welcome" sub="Sign in with your phone number and PIN.">
       <SignIn />
-      {DEMO && <DemoUsers />}
+      {DEMO && !VIDEO && <DemoUsers />}
     </Shell>
   );
 }

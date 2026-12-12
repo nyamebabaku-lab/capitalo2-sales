@@ -183,7 +183,7 @@ function RepayModal({ customer, owed, onClose }) {
   return (
     <Modal open onClose={onClose} title={`${customer.name} pays back`} footer={<Button className="w-full" disabled={!ok} onClick={save}><HandCoins className="h-4 w-4" />Save {ok ? money(a, cur) : ''}</Button>}>
       <p className="mb-3 text-sm text-slate-500">Owes {money(owed, cur)}. The oldest credit is cleared first.</p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Amount" error={a > owed + 0.001 ? 'More than they owe' : null}><Input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         <Field label="Paid by"><Select value={method} onChange={(e) => setMethod(e.target.value)}><option value="cash">Cash</option><option value="momo">MoMo</option></Select></Field>
         {!me.shop_id && <Field label="Received at" hint="A shop: it joins that shop’s deposit"><Select value={shopId} onChange={(e) => setShopId(e.target.value)}><option value="">Head office</option>{shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
@@ -299,7 +299,7 @@ function SmsTab() {
     <div className="space-y-3">
       <Card className="space-y-3 p-4">
         <p className="text-sm text-slate-500">Only customers who agreed to SMS offers are ever included. Texts go out from the server ({al.sms_on ? 'SMS on' : 'SMS is switched off in Alerts'}).</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Send to"><Select value={seg} onChange={(e) => setSeg(e.target.value)}>{Object.entries(SEGMENTS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}</Select></Field>
           {seg === 'health' && <Field label="Health interest"><Select value={health} onChange={(e) => setHealth(e.target.value)}>{HEALTH.map((h) => <option key={h}>{h}</option>)}</Select></Field>}
           {seg === 'area' && <Field label="Area / town"><Select value={area} onChange={(e) => setArea(e.target.value)}><option value="">Choose…</option>{areas.map((a) => <option key={a}>{a}</option>)}</Select></Field>}
@@ -349,7 +349,7 @@ function InsightTab() {
         <Stat label="Agreed to SMS" value={`${pct((c) => c.marketing_ok)}%`} />
         <Stat label="Have a phone" value={`${pct((c) => !!c.phone)}%`} />
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {block('Where they live', breakdown(live, 'area'))}
         {block('How they heard of us', breakdown(live, 'heard'))}
         {block('Health interests (with consent)', breakdown(live.filter((c) => c.health_ok), 'health'))}
@@ -377,7 +377,7 @@ function SetupTab() {
         <p className="flex items-center gap-2 font-bold"><Gift className="h-4 w-4" />Loyalty points</p>
         <Toggle checked={l.on} onChange={(x) => setL({ ...l, on: x })} label="Customers earn points" sub="Points are earned on every sale with the customer’s name on it." />
         {l.on && (
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label={`1 point for every (${cur})`}><Input inputMode="decimal" value={l.per} onChange={(e) => setL({ ...l, per: e.target.value })} /></Field>
             <Field label={`1 point is worth (${cur})`}><Input inputMode="decimal" value={l.value} onChange={(e) => setL({ ...l, value: e.target.value })} /></Field>
             <Field label="Can use points from"><Input inputMode="numeric" value={l.min_redeem} onChange={(e) => setL({ ...l, min_redeem: e.target.value })} /></Field>
@@ -386,7 +386,7 @@ function SetupTab() {
       </Card>
       <Card className="p-4">
         <p className="mb-2 flex items-center gap-2 font-bold"><HandCoins className="h-4 w-4" />Credit (for customers without their own limit)</p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label={`Credit limit (${cur})`} hint="0 = no credit unless set on the customer"><Input inputMode="decimal" value={c.limit} onChange={(e) => setC({ ...c, limit: e.target.value })} /></Field>
           <Field label="Pay within (days)"><Input inputMode="numeric" value={c.terms_days} onChange={(e) => setC({ ...c, terms_days: e.target.value })} /></Field>
         </div>

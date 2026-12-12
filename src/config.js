@@ -9,6 +9,8 @@ export const APP_NAME = 'Capital O2 Daily Sales Returns';
 export const APP_SHORT = 'Daily Sales Returns';
 export const COMPANY = 'Capital O2 Natural Health Ltd';
 export const PHONE_DOMAIN = 'phone.o2stock.app';
-export const STORE_KEY = DEMO ? 'o2stock-demo' : 'o2stock-live';
+/** Local build for recording how-to videos: demo backend with the real shops and products, no demo banner. */
+export const VIDEO = DEMO && import.meta.env.VITE_VIDEO === '1';
+export const STORE_KEY = VIDEO ? 'o2stock-video' : DEMO ? 'o2stock-demo' : 'o2stock-live';
 /** Which roles each Android app is for. */
 export const APP_ROLES = { shop: ['attendant', 'manager'], manager: ['owner', 'accounts', 'warehouse'], desktop: ['owner', 'accounts', 'warehouse', 'manager', 'attendant'] };

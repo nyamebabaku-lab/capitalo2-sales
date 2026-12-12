@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { CloudOff, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { useStore, sync } from '../data/store';
-import { DEMO, APP_SHORT } from '../config';
+import { DEMO, VIDEO, APP_SHORT } from '../config';
 import { ago } from '../lib/format';
 import { FullLogo, BrandBackdrop } from './Logo';
 import { cx } from './ui';
@@ -42,7 +42,7 @@ export default function Layout({ nav, sub }) {
         </nav>
         <div className="mt-auto px-2"><SyncBadge /></div>
       </aside>
-      {DEMO && <div className="bg-brand-800 py-1 text-center text-[11px] font-semibold text-white md:ml-60">Demo — sample data only</div>}
+      {DEMO && !VIDEO && <div className="bg-brand-800 py-1 text-center text-[11px] font-semibold text-white md:ml-60">Demo — sample data only</div>}
       <main className="relative mx-auto max-w-5xl px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] md:ml-60 md:px-8 md:pb-10 md:pt-8">
         <div className="mb-3 flex items-center justify-between gap-2 md:hidden"><FullLogo className="h-9" onLight /><SyncBadge /></div>
         <Outlet />

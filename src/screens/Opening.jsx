@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ClipboardList, Search, Check, X, LogOut, Play, CheckCheck, AlertTriangle, CalendarClock } from 'lucide-react';
 import { Card, Button, Input, Modal, cx } from '../components/ui';
-import { FullLogo } from '../components/Logo';
+import Logo from '../components/Logo';
 import { SyncBadge } from '../components/Layout';
 import { toast } from '../components/toast';
 import { useStore, useMe, useSettings, saveOpening, submitOpening, signOut } from '../data/store';
@@ -23,7 +23,7 @@ export default function Opening() {
     <div className="min-h-screen bg-slate-50 pb-28 dark:bg-ink-950">
       <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-white/95 backdrop-blur dark:border-white/5 dark:bg-ink-900/95">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2.5">
-          <FullLogo className="h-9" onLight />
+          <Logo className="h-9 w-9 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-extrabold text-slate-900 dark:text-white">Opening stock count</p>
             <p className="truncate text-xs text-slate-500">{shop?.name || 'Your shop'}</p>

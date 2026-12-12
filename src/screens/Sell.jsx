@@ -62,7 +62,7 @@ export default function Sell() {
   return (
     <div className="animate-fade-in">
       <PageHead title="New sale" sub="Tap a product to add it." />
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0">
           <div className="relative mb-3">
             <Search className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-slate-400" />

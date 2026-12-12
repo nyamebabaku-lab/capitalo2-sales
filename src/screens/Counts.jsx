@@ -224,7 +224,7 @@ function WriteoffTab({ loc, onDone }) {
       )}
       <Card className="space-y-3 p-4">
         <p className="font-bold">What is being written off?</p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <Field label="Item"><Select value={pick.variant_id} onChange={(e) => setPick({ ...pick, variant_id: e.target.value, batch_id: '' })}><option value="">Choose…</option>{inStock.map((v) => <option key={v.id} value={v.id}>{maps.vname(v.id)} ({onHand(lv, loc, v.id)})</option>)}</Select></Field>
           <Field label="Batch"><Select value={pick.batch_id} onChange={(e) => setPick({ ...pick, batch_id: e.target.value })} disabled={!bs.length}>{bs.map((b) => <option key={b.batch_id || 'none'} value={b.batch_id || ''}>{label(b)}</option>)}</Select></Field>
           <Field label="Reason"><Select value={pick.reason} onChange={(e) => setPick({ ...pick, reason: e.target.value })}>{Object.entries(WRITEOFF_REASONS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>

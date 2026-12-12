@@ -47,7 +47,7 @@ export default function DayEnd() {
         <Info className="mt-0.5 h-5 w-5 shrink-0" />
         <p>Already entered for {dayLabel(day)}: <b>{already.count} sales, {money(already.total, cur)}</b>. Only type what is <b>not</b> in that, so nothing is counted twice.</p>
       </Card>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card className="p-4">
           <div className="mb-3 flex gap-2">
             <Input type="date" className="!w-40 shrink-0" value={day} max={today()} onChange={(e) => e.target.value && setDay(e.target.value)} />

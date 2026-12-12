@@ -24,7 +24,7 @@ export default function Products() {
         <Input className="pl-10" placeholder="Search products" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {list.length === 0 ? <Empty icon={Package} title="No products yet" /> : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {list.map((p) => (
             <Card key={p.id} className={`p-4 ${p.active === false ? 'opacity-60' : ''}`}>
               <div className="mb-2 flex items-start justify-between gap-2">
@@ -80,7 +80,7 @@ function ProductModal({ product, variants, onClose }) {
   return (
     <Modal open wide onClose={onClose} title={product.id ? 'Edit product' : 'New product'} footer={<Button className="w-full" disabled={!ok} onClick={save}>Save product</Button>}>
       <div className="space-y-3">
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <Field label="Name" className="sm:col-span-3"><Input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} placeholder="e.g. Moringa Capsules" /></Field>
           <Field label="Category"><Input value={p.category} onChange={(e) => setP({ ...p, category: e.target.value })} placeholder="Supplements" /></Field>
           <Field label="Sold per"><Input value={p.unit} onChange={(e) => setP({ ...p, unit: e.target.value })} placeholder="bottle" /></Field>

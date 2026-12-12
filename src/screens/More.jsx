@@ -9,7 +9,7 @@ import { toast } from '../components/toast';
 import { pinOk } from '../lib/format';
 import { useMaps } from '../lib/useData';
 import { ROLES } from '../data/tables';
-import { DEMO, APP_NAME, COMPANY } from '../config';
+import { DEMO, VIDEO, APP_NAME, COMPANY } from '../config';
 import { PAGE_FEATURE } from '../lib/features';
 import { demo } from '../data/demo';
 import { clearSaved } from '../lib/idbStorage';
@@ -68,10 +68,10 @@ export default function More() {
         <Toggle checked={!!dark} onChange={(d) => savePrefs({ dark: d })} label={<span className="flex items-center gap-2"><Moon className="h-4 w-4" />Dark mode</span>} />
       </Card>
       <div className="grid gap-2">
-        {!DEMO && me.role === 'manager' && <ShopStaff me={me} />}
-        {!DEMO && <ChangePin />}
+        {(!DEMO || VIDEO) && me.role === 'manager' && <ShopStaff me={me} />}
+        {(!DEMO || VIDEO) && <ChangePin />}
         <Button variant="outline" size="lg" onClick={signOut}><LogOut className="h-5 w-5" />Sign out</Button>
-        {DEMO && <Button variant="ghost" onClick={async () => { if (confirm('Start the demo again with fresh sample data?')) { await demo.reset(); await clearSaved((k) => k === 'o2stock-demo'); location.reload(); } }}><RotateCcw className="h-4 w-4" />Reset demo data</Button>}
+        {DEMO && !VIDEO && <Button variant="ghost" onClick={async () => { if (confirm('Start the demo again with fresh sample data?')) { await demo.reset(); await clearSaved((k) => k === 'o2stock-demo'); location.reload(); } }}><RotateCcw className="h-4 w-4" />Reset demo data</Button>}
       </div>
       <p className="text-center text-xs text-slate-400">{APP_NAME} · {COMPANY}</p>
     </div>

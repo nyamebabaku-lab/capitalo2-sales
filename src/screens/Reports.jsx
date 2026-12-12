@@ -151,7 +151,7 @@ export default function Reports() {
             </Card>
           )}
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <Card className="p-4">
               <h2 className="mb-3 font-bold">Top products</h2>
               {r.top.length === 0 ? <p className="text-sm text-slate-500">No sales.</p> : (

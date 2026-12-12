@@ -4,7 +4,7 @@ Unicode true
 !define APPNAME "Capital O2 Daily Sales Returns"
 !define SHORT "Capital O2 Sales Returns"
 !define EXE "Capital O2 Daily Sales Returns.exe"
-!define VERSION "1.0.4"
+!define VERSION "1.0.5"
 !define UNINST "Software\Microsoft\Windows\CurrentVersion\Uninstall\CapitalO2SalesReturns"
 Name "${APPNAME}"
 OutFile "out\Capital-O2-Sales-Returns-Setup-${VERSION}.exe"

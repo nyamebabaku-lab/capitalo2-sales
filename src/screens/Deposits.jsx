@@ -199,7 +199,7 @@ function Review({ me }) {
         <Select className="!h-9 sm:w-48" value={shop} onChange={(e) => setShop(e.target.value)}><option value="">All shops</option>{shops.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
       </div>
       {lists[tab].length === 0 ? <Card><Empty icon={Receipt} title={tab === 'check' ? 'Nothing waiting to be checked' : 'Nothing here'} /></Card> : (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {lists[tab].map((d) => <ReviewCard key={d.id} d={d} cur={cur} maps={maps} onView={setView} onAct={(ok) => setAct({ d, ok })} canAct={tab !== 'verified'} />)}
         </div>
       )}
