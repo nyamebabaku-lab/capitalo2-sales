@@ -56,7 +56,7 @@ function CountTab({ loc }) {
   const me = useMe();
   const counts = useStore((s) => s.db.counts);
   const catalog = useCatalog();
-  const draft = counts.find((c) => c.status === 'draft' && c.location_id === loc);
+  const draft = counts.find((c) => c.status === 'draft' && c.kind === 'count' && c.location_id === loc);
   const waiting = counts.find((c) => c.status === 'submitted' && c.kind === 'count' && c.location_id === loc);
   const lv = useLevels();
   const [cat, setCat] = useState('');
@@ -258,7 +258,7 @@ function AdjustmentCard({ c, children }) {
   const maps = useMaps();
   const [view, setView] = useState(null);
   const price = (v) => maps.variants[v]?.price;
-  const isCount = c.kind === 'count';
+  const isCount = c.kind === 'count' || c.kind === 'opening';
   const s = isCount ? countSummary(c.lines, price) : null;
   const rows = isCount ? s.off : c.lines;
   const st = CSTATUS[c.status];
@@ -267,7 +267,7 @@ function AdjustmentCard({ c, children }) {
       <div className="flex flex-wrap items-start gap-2">
         <span className={cx('rounded-xl p-2', isCount ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300')}>{isCount ? <ClipboardList className="h-5 w-5" /> : <PackageX className="h-5 w-5" />}</span>
         <div className="min-w-0 flex-1">
-          <p className="font-bold">{isCount ? 'Stock count' : c.kind === 'disposal' ? HOLD_ACTIONS[c.action]?.label : 'Write-off'} · {maps.shops[String(c.location_id).replace('#hold', '')]?.name}</p>
+          <p className="font-bold">{c.kind === 'opening' ? 'Opening stock count' : isCount ? 'Stock count' : c.kind === 'disposal' ? HOLD_ACTIONS[c.action]?.label : 'Write-off'} · {maps.shops[String(c.location_id).replace('#hold', '')]?.name}</p>
           <p className="text-xs text-slate-500">{maps.staff[c.submitted_by || c.started_by]?.name || '—'} · {when(c.submitted_at || c.started_at)}</p>
         </div>
         <Pill tone={st.tone}>{st.label}</Pill>
@@ -331,7 +331,7 @@ function DecideModal({ c, ok, onClose }) {
 
 function HistoryTab({ loc }) {
   const counts = useStore((s) => s.db.counts);
-  const list = counts.filter((c) => (c.location_id === loc || c.location_id === holdLoc(loc)) && c.status !== 'draft' && c.decide_note !== 'Discarded before sending').sort((a, b) => (b.submitted_at || '').localeCompare(a.submitted_at || ''));
+  const list = counts.filter((c) => (c.location_id === loc || c.location_id === holdLoc(loc)) && c.status !== 'draft' && c.kind !== 'price' && c.decide_note !== 'Discarded before sending').sort((a, b) => (b.submitted_at || '').localeCompare(a.submitted_at || ''));
   if (!list.length) return <Card><Empty icon={History} title="No counts or write-offs yet" /></Card>;
   return <div className="space-y-3">{list.map((c) => <AdjustmentCard key={c.id} c={c} />)}</div>;
 }

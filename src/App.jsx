@@ -22,6 +22,8 @@ import Reports from './screens/Reports';
 import Counts from './screens/Counts';
 import Customers from './screens/Customers';
 import Alerts from './screens/Alerts';
+import Opening from './screens/Opening';
+import { needsOpening } from './lib/opening';
 import { countTodo, countNotices } from './lib/counts';
 import { depositTodo, depositNotices, todoCount } from './lib/depositTodo';
 import { today } from './lib/dates';
@@ -143,6 +145,7 @@ export default function App() {
   else if (!DEMO && device && !device.allowed && device.status !== 'unknown') body = <DeviceGate device={device} />;
   else if (release?.required) body = <MustUpdate release={release} />;
   else if (!DEMO && me.pin_temp) body = <ChoosePin name={me.name} />;
+  else if (device?.features?.opening !== false && needsOpening(me, counts, shops)) body = <Opening />;
   else {
     const r = me.role;
     const canSell = r === 'attendant' || r === 'manager';

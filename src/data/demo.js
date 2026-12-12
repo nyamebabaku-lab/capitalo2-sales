@@ -242,6 +242,15 @@ function seed() {
     lines: vs.slice(0, 8).map((v, i) => ({ variant_id: v.id, expected: 20, counted: i === 2 ? 18 : 20 })) });
   const osuCount = vs.slice(0, 10).map((v, i) => { const e = level('L-mad', v.id); return { variant_id: v.id, expected: e, counted: i === 1 ? e - 2 : i === 4 ? e - 1 : i === 7 ? e + 1 : e }; });
   out.counts.push({ id: id('c'), kind: 'count', location_id: 'L-mad', status: 'submitted', started_by: 'u-m2', started_at: at(addDays(td, -1), '18:40'), submitted_by: 'u-m2', submitted_at: at(addDays(td, -1), '19:25'), note: 'Counted after closing', lines: osuCount });
+  // Opening stock counts: Madina and Kumasi did theirs when they started; Osu has not yet (shows the first-sign-in count).
+  // Kumasi also reported one shelf price that differs, waiting for the owner.
+  const opDay = addDays(td, -58);
+  for (const [loc, who] of [['L-mad', 'u-a2'], ['L-ksi', 'u-m3']]) {
+    const oid = id('c');
+    out.counts.push({ id: oid, kind: 'opening', location_id: loc, status: 'approved', started_by: who, started_at: at(opDay, '07:10'), submitted_by: who, submitted_at: at(opDay, '08:05'), decided_at: at(opDay, '08:05'), decide_note: 'Opening stock — set from the count',
+      lines: vs.map((v) => ({ variant_id: v.id, counted: 0, expected: 0, expiry: null, price_ok: true, shelf_price: null })) });
+    if (loc === 'L-ksi') out.counts.push({ id: id('c'), kind: 'price', location_id: loc, ref_id: oid, status: 'submitted', submitted_by: who, submitted_at: at(td, '07:50'), lines: [{ variant_id: vs[3].id, app_price: vs[3].price, shelf_price: vs[3].price + 5 }] });
+  }
   const wv = vs[6];
   const wb = out.batches.find((b) => b.variant_id === wv.id);
   out.counts.push({ id: id('c'), kind: 'writeoff', location_id: 'L-wh', status: 'submitted', submitted_by: 'u-wh', submitted_at: at(td, '09:05'), note: 'Carton crushed by forklift', photos: [], lines: [{ variant_id: wv.id, batch_id: wb.id, qty: 3, reason: 'damaged' }] });
@@ -280,7 +289,7 @@ function seed() {
 async function load() {
   if (db) return db;
   try { const raw = await idbStorage.getItem(KEY); if (raw) db = JSON.parse(raw); } catch { /* reseed */ }
-  if (!db || db.v !== 9) db = { v: 9, ...seed() };
+  if (!db || db.v !== 10) db = { v: 10, ...seed() };
   return db;
 }
 // What the real server does every few minutes: work out new texts. The demo never sends them.

@@ -8,6 +8,7 @@
 create table if not exists o2stock.super_admins (user_id uuid primary key, created_at timestamptz not null default now());
 alter table o2stock.super_admins enable row level security;
 grant all on o2stock.super_admins to service_role;
+grant select on o2stock.super_admins to authenticated;
 
 do $$ declare t text; begin
   foreach t in array array['devices', 'releases', 'control'] loop

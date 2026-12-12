@@ -68,20 +68,27 @@ export function countTodo(counts, me) {
   const mine = (c) => c.location_id === me.shop_id;
   const recent = (c) => c.decided_at && Date.now() - new Date(c.decided_at).getTime() < 3 * 864e5;
   return {
-    approve: hq ? counts.filter((c) => c.status === 'submitted') : [],
-    drafts: counts.filter((c) => c.status === 'draft' && mine(c)),
-    rejected: counts.filter((c) => c.status === 'rejected' && mine(c) && recent(c)),
+    approve: hq ? counts.filter((c) => c.status === 'submitted' && (c.kind === 'count' || c.kind === 'writeoff')) : [],
+    drafts: counts.filter((c) => c.status === 'draft' && c.kind === 'count' && mine(c)),
+    rejected: counts.filter((c) => c.status === 'rejected' && (c.kind === 'count' || c.kind === 'writeoff') && mine(c) && recent(c)),
   };
 }
 
 /** Phone notifications: HQ hears about new requests; the location hears the decision. */
 export function countNotices(counts, me, name) {
   const t = countTodo(counts, me);
-  const what = (c) => (c.kind === 'count' ? 'Stock count' : 'Write-off');
+  const what = (c) => (c.kind === 'count' ? 'Stock count' : c.kind === 'price' ? 'Price check' : 'Write-off');
   const decided = me && me.role !== 'owner' && me.role !== 'accounts'
     ? counts.filter((c) => c.location_id === me.shop_id && c.submitted_by === me.id && (c.status === 'approved' || c.status === 'rejected') && c.decided_by && Date.now() - new Date(c.decided_at).getTime() < 3 * 864e5)
     : [];
+  // Owner: wrong prices reported in opening counts, and each shop finishing its opening count.
+  const owner = me?.role === 'owner';
+  const prices = owner ? counts.filter((c) => c.kind === 'price' && c.status === 'submitted') : [];
+  const opened = me && (me.role === 'owner' || me.role === 'accounts')
+    ? counts.filter((c) => c.kind === 'opening' && c.status === 'approved' && Date.now() - new Date(c.submitted_at).getTime() < 3 * 864e5) : [];
   return [
+    ...prices.map((c) => ({ key: `prc:${c.id}`, title: 'Price check from a shop', body: `${name(c.location_id)} says ${c.lines.length} price${c.lines.length === 1 ? ' is' : 's are'} different on the shelf. Prices change only if you approve.` })),
+    ...opened.map((c) => ({ key: `opn:${c.id}`, title: 'Opening stock count done', body: `${name(c.location_id)} counted ${c.lines.length} item${c.lines.length === 1 ? '' : 's'}. Its stock is now set from the count.` })),
     ...t.approve.map((c) => ({ key: `cnt:${c.id}:sub`, title: `${what(c)} to approve`, body: `${name(c.location_id)} — ${c.lines.length} item${c.lines.length === 1 ? '' : 's'}. Stock changes only after you approve.` })),
     ...decided.map((c) => ({ key: `cnt:${c.id}:${c.status}`, title: `${what(c)} ${c.status}`, body: c.decide_note || (c.status === 'approved' ? 'Stock has been corrected.' : 'Stock was not changed.') })),
   ];

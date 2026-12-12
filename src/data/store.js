@@ -16,6 +16,7 @@ import { TABLES, emptyDb } from './tables';
 import { splitReceived } from '../lib/transfers';
 import { savePhoto, loadPhoto } from '../lib/photos';
 import { countMoves } from '../lib/counts';
+import { openingDone, openingMoves, priceFlags } from '../lib/opening';
 import { holdLoc } from '../lib/stock';
 import { intlPhone, plain } from '../lib/messages';
 import { onHand } from '../lib/stock';
@@ -416,6 +417,60 @@ export function decideAdjustment(id, ok, note = '') {
     }
     putMany('moves', mv.map((m) => ({ ...m, at, day: today(), location_id: c.location_id, ref_id: c.id, by: by() })));
   }
+  kick();
+}
+
+// ------------------------------------------------------------------ opening stock count (once per shop)
+/** Starts or saves the shop's opening count. Lines: { variant_id, counted, expiry, price_ok, shelf_price }. */
+export function saveOpening(row) {
+  const c = put('counts', { kind: 'opening', status: 'draft', started_by: by(), started_at: nowIso(), ...row });
+  kick();
+  return c;
+}
+
+/**
+ * Sends the opening count: the shop's stock becomes exactly what was counted, straight away.
+ * Wrong prices become one request for the owner. Checks first (when online) that another phone in
+ * the shop hasn't already finished it, so the stock isn't set twice.
+ */
+export async function submitOpening(id) {
+  let c = get().db.counts.find((x) => x.id === id);
+  if (!c) return { error: 'not found' };
+  if (get().online) await sync().catch(() => {});
+  const loc = c.location_id;
+  if (openingDone(get().db.counts, loc)) return { already: true };
+  c = get().db.counts.find((x) => x.id === id) || c;
+  const at = nowIso();
+  const lv = levels(get().db.moves);
+  const meta = Object.fromEntries(get().db.batches.map((b) => [b.id, b]));
+  const lines = c.lines.map((l) => ({ ...l, counted: Number(l.counted), expected: onHand(lv, loc, l.variant_id), expiry: l.expiry || null, shelf_price: l.price_ok === false ? Number(l.shelf_price) : null }));
+  const batchFor = (variantId, expiry) => {
+    const b = get().db.batches.find((x) => x.variant_id === variantId && x.expiry === expiry);
+    return b ? b.id : put('batches', { variant_id: variantId, code: 'OPENING', expiry, created_at: at }).id;
+  };
+  const mv = openingMoves({ lines, locationId: loc, lv, batchMeta: meta, batchFor });
+  // The count goes first (the server only accepts opening moves that point at a finished opening count).
+  const done = put('counts', { ...c, lines, status: 'approved', submitted_by: by(), submitted_at: at, decided_at: at, decide_note: 'Opening stock — set from the count' });
+  putMany('moves', mv.map((m) => ({ ...m, kind: 'opening', at, day: today(), location_id: loc, ref_id: c.id, by: by() })));
+  const flags = priceFlags(lines, (v) => get().db.variants.find((x) => x.id === v)?.price);
+  if (flags.length) put('counts', { kind: 'price', location_id: loc, ref_id: c.id, lines: flags, status: 'submitted', submitted_by: by(), submitted_at: at });
+  kick();
+  return { count: done, moves: mv.length, flags: flags.length };
+}
+
+/** Owner decides a shop's price corrections. `ok`: { [variant_id]: true | false }. Approved prices apply to every shop. */
+export function decidePrices(id, ok, note = '') {
+  const c = get().db.counts.find((x) => x.id === id);
+  if (!c || c.status !== 'submitted') return;
+  const at = nowIso();
+  const lines = c.lines.map((l) => ({ ...l, decision: ok[l.variant_id] ? 'approved' : 'rejected' }));
+  for (const l of lines) {
+    if (l.decision !== 'approved') continue;
+    const v = get().db.variants.find((x) => x.id === l.variant_id);
+    if (v) put('variants', { ...v, price: l.shelf_price, price_changed_at: at, price_changed_by: by() });
+  }
+  const any = lines.some((l) => l.decision === 'approved');
+  put('counts', { ...c, lines, status: any ? 'approved' : 'rejected', decided_by: by(), decided_at: at, decide_note: note });
   kick();
 }
 

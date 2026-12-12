@@ -14,7 +14,7 @@ await db.exec(`
   grant usage on schema auth, storage to authenticated, anon; grant execute on function auth.uid() to authenticated, anon;
   grant select, insert, update on storage.objects to authenticated; grant usage on sequence storage.objects_id_seq to authenticated;
 `);
-for (const f of ['0001_o2stock.sql', '0002_returns_customers.sql', '0003_super_admin.sql']) await db.exec(fs.readFileSync(new URL(f, M), 'utf8'));
+for (const f of ['0001_o2stock.sql', '0002_returns_customers.sql', '0003_super_admin.sql', '0004_opening_count.sql']) await db.exec(fs.readFileSync(new URL(f, M), 'utf8'));
 const U = { sup: '00000000-0000-4000-8000-000000000009', owner: '00000000-0000-4000-8000-000000000001', acc: '00000000-0000-4000-8000-000000000002', wh: '00000000-0000-4000-8000-000000000003',
   m1: '00000000-0000-4000-8000-000000000004', a1: '00000000-0000-4000-8000-000000000005', m2: '00000000-0000-4000-8000-000000000006', gone: '00000000-0000-4000-8000-000000000007' };
 const J = (o) => `'${JSON.stringify(o).replace(/'/g, "''")}'::jsonb`;
@@ -141,9 +141,35 @@ r = (await as('m1', `select o2stock.device_checkin('dev-m1', '{}') v`)).rows?.[0
 check(r?.features?.customers === true && r.features.reports === false && r.features.loyalty === false, 'features merge: everyone → shop → person → device');
 check((await as('m1', `insert into o2stock.releases (id, data) values ('r1', '{}')`)).err && !(await as('sup', `insert into o2stock.releases (id, data) values ('r1', '{"app":"shop","code":3}')`)).err, 'only super admin publishes updates');
 check((await as(null, 'select count(*)::int n from o2stock.releases')).rows?.[0]?.n === 1, 'anyone can see the latest version');
+check((await as('sup', 'select count(*)::int n from o2stock.super_admins')).rows?.[0]?.n === 1 && (await as('owner', 'select count(*)::int n from o2stock.super_admins')).rows?.[0]?.n === 0, 'super admin app can see it is super; others see nothing');
 check((await as('owner', `insert into o2stock.super_admins (user_id) values ('${U.owner}')`)).err, 'owner cannot make themself super admin');
 check((await as('m1', `insert into storage.objects (bucket_id, name) values ('o2stock-releases', 'x.apk')`)).err && !(await as('sup', `insert into storage.objects (bucket_id, name) values ('o2stock-releases', 'x.apk')`)).err, 'only super admin uploads app files');
 DEV = '';
+
+// ---- 0004: opening stock count (once per shop, sets stock at once; prices go to the owner)
+const OL = { location_id: 'S1', kind: 'opening', lines: [{ variant_id: 'v1', counted: 5, expected: 2 }] };
+check(!(await as('a1', `insert into o2stock.counts (id, data) values ('op1', ${J({ ...OL, status: 'draft' })})`)).err, 'attendant starts the shop opening count');
+check((await as('wh', `insert into o2stock.counts (id, data) values ('opw', ${J({ ...OL, location_id: 'W', status: 'approved' })})`)).err, 'warehouse cannot self-approve an opening count');
+check((await as('m2', `insert into o2stock.counts (id, data) values ('opx', ${J({ ...OL, status: 'approved' })})`)).err, 'cannot send another shop\'s opening count');
+check((await as('a1', `insert into o2stock.moves (id, data) values ('om0', ${J({ location_id: 'S1', kind: 'opening', variant_id: 'v1', qty: 3, ref_id: 'op1' })})`)).err, 'no opening moves before the count is sent');
+check(!(await as('a1', `update o2stock.counts set data = ${J({ ...OL, status: 'approved' })} where id = 'op1'`)).err, 'attendant sends the opening count (no approval needed)');
+check(!(await as('a1', `insert into o2stock.moves (id, data) values ('om1', ${J({ location_id: 'S1', kind: 'opening', variant_id: 'v1', qty: 3, ref_id: 'op1' })})`)).err, 'opening move sets the stock');
+check(!(await as('a1', `update o2stock.moves set data = ${J({ location_id: 'S1', kind: 'opening', variant_id: 'v1', qty: 3, ref_id: 'op1' })} where id = 'om1'`)).err, 'resending the opening move is fine');
+check((await as('a1', `update o2stock.moves set data = ${J({ location_id: 'S1', kind: 'opening', variant_id: 'v1', qty: 300, ref_id: 'op1' })} where id = 'om1'`)).err, 'opening move cannot be changed');
+check((await as('a1', `insert into o2stock.moves (id, data) values ('om2', ${J({ location_id: 'S1', kind: 'opening', variant_id: 'v9', qty: 50, ref_id: 'op1' })})`)).err, 'opening move only for items on the count');
+check((await as('a1', `insert into o2stock.moves (id, data) values ('om3', ${J({ location_id: 'S1#hold', kind: 'opening', variant_id: 'v1', qty: 5, ref_id: 'op1' })})`)).err, 'opening move cannot touch held stock');
+check((await as('m2', `insert into o2stock.moves (id, data) values ('om4', ${J({ location_id: 'S2', kind: 'opening', variant_id: 'v1', qty: 5, ref_id: 'op1' })})`)).err, 'another shop cannot use this count');
+check((await as('m1', `insert into o2stock.counts (id, data) values ('op2', ${J({ ...OL, status: 'approved' })})`)).err, 'second opening count for the same shop refused');
+check((await as('m1', `update o2stock.counts set data = ${J({ ...OL, status: 'approved', lines: [{ variant_id: 'v9', counted: 99 }] })} where id = 'op1'`)).err, 'finished opening count cannot be changed');
+check(!(await as('m1', `update o2stock.counts set data = ${J({ ...OL, status: 'approved' })} where id = 'op1'`)).err, 'resending the finished count is fine');
+check(!(await as('m2', `insert into o2stock.counts (id, data) values ('op3', ${J({ ...OL, location_id: 'S2', status: 'approved' })})`)).err, 'each shop does its own opening count');
+await db.exec(`alter table o2stock.counts disable trigger t_stamp; update o2stock.counts set updated_at = now() - interval '2 days' where id = 'op3'; alter table o2stock.counts enable trigger t_stamp`);
+check((await as('m2', `insert into o2stock.moves (id, data) values ('om5', ${J({ location_id: 'S2', kind: 'opening', variant_id: 'v1', qty: 5, ref_id: 'op3' })})`)).err, 'opening moves only right after the count');
+check(!(await as('a1', `insert into o2stock.counts (id, data) values ('pr1', ${J({ location_id: 'S1', kind: 'price', status: 'submitted', lines: [{ variant_id: 'v1', app_price: 80, shelf_price: 85 }] })})`)).err, 'shop sends a price check');
+check((await as('m1', `update o2stock.counts set data = ${J({ location_id: 'S1', kind: 'price', status: 'approved', lines: [] })} where id = 'pr1'`)).err, 'shop cannot approve its own price check');
+check((await as('m1', `insert into o2stock.variants (id, data) values ('v1', ${J({ price: 85 })})`)).err, 'shop cannot change prices');
+check(!(await as('owner', `update o2stock.counts set data = ${J({ location_id: 'S1', kind: 'price', status: 'approved', lines: [] })} where id = 'pr1'`)).err, 'owner decides the price check');
+check((await as('m1', `insert into o2stock.moves (id, data) values ('om6', ${J({ location_id: 'S1', kind: 'count', qty: 5 })})`)).err, 'other stock corrections still need the owner');
 const ts = (await db.query(`select server_ts from o2stock.sales order by server_ts`)).rows.map((x) => Number(x.server_ts));
 check(ts.length >= 3 && ts[ts.length - 1] > ts[0], 'server_ts increases');
 console.log(`${pass} passed, ${fail} failed`);

@@ -15,6 +15,7 @@ import { transferTodo, transferNo } from '../lib/transfers';
 import { depositTodo } from '../lib/depositTodo';
 import { Landmark } from 'lucide-react';
 import { Truck, ChevronRight } from 'lucide-react';
+import { OpeningProgress, PriceChecks } from '../components/OpeningOwner';
 
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
@@ -54,6 +55,8 @@ export default function Home() {
       <TodoBanner me={me} maps={maps} />
       <DepositBanner me={me} maps={maps} cur={cur} />
       <CountBanner me={me} maps={maps} />
+      <PriceChecks />
+      {isHQ(me) && <OpeningProgress />}
 
       {seller && (
         <div className="grid grid-cols-3 gap-2">

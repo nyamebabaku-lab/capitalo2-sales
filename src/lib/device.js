@@ -47,4 +47,5 @@ export const FEATURES = {
   expenses: 'Expenses',
   dayend: 'Day-end totals',
   counts: 'Stock checks',
+  opening: 'Opening stock count (first sign-in)',
 };
