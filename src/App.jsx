@@ -1,9 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Home as HomeIcon, ShoppingCart, Receipt, Boxes, Package, Menu, Users, Truck, Landmark, BarChart3, ClipboardCheck, Contact } from 'lucide-react';
-import { useStore, sync, useMe, savePrefs } from './data/store';
-import { IS_NATIVE, APP_ROLE, APP_ROLES, DEMO, VIDEO } from './config';
+import { useStore, sync, useMe, savePrefs, signOut } from './data/store';
+import { IS_NATIVE, APP_ROLE, APP_ROLES, DEMO, VIDEO, APP_SHORT } from './config';
 import Layout from './components/Layout';
+import { AppLock } from './components/AppLock';
 import { Toasts } from './components/ui';
 import { FullLogo, BrandBackdrop } from './components/Logo';
 import Auth, { NoProfile, WrongApp, ChoosePin, DeviceGate, MustUpdate } from './screens/Auth';
@@ -175,7 +176,9 @@ export default function App() {
   }
   return (
     <HashRouter>
-      {body}
+      <AppLock user={!hydrated ? undefined : session ? { id: session.userId, name: me?.name } : null} appName={APP_SHORT} color="#1a431e" onSignOut={signOut} logo={<div style={{ width: '100%', maxWidth: 300 }}><FullLogo className="mx-auto h-20 max-w-full" /></div>}>
+        {body}
+      </AppLock>
       <Toasts />
     </HashRouter>
   );

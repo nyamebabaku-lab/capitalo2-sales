@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ShieldCheck, Smartphone, Monitor, Globe, RefreshCw, LogOut, Search, Ban, Check, Trash2, Eraser, Upload, Lock, SlidersHorizontal, Rocket, KeyRound } from 'lucide-react';
 import { Card, Button, Input, Select, Field, Modal, Pill, Segment, Empty, Toggle, Stat, Toasts, cx } from '../components/ui';
 import { toast } from '../components/toast';
+import { AppLock, AppLockSwitch } from '../components/AppLock';
 import { FullLogo, BrandBackdrop } from '../components/Logo';
 import { supabase, friendly } from '../lib/supabase';
 import { FEATURES } from '../lib/device';
@@ -37,7 +38,8 @@ export default function SuperApp() {
   else if (!session) body = <SuperLogin />;
   else if (!isSuper) body = <Shell title="Not a Super Admin" sub="This account cannot use the Super Admin app."><Button size="lg" variant="outline" className="w-full !bg-transparent !text-white" onClick={() => supabase.auth.signOut()}><LogOut className="h-5 w-5" />Sign out</Button></Shell>;
   else body = <Console />;
-  return <>{body}<Toasts /></>;
+  const user = session === undefined ? undefined : session ? { id: session.user.id } : null;
+  return <><AppLock user={user} appName="O2 Super Admin" color="#1a431e" onSignOut={() => supabase.auth.signOut({ scope: 'local' })}>{body}</AppLock><Toasts /></>;
 }
 
 function Shell({ title, sub, children }) {
@@ -145,9 +147,16 @@ function Console() {
         {tab === 'devices' && <Devices data={data} reload={reload} />}
         {tab === 'updates' && <Updates data={data} reload={reload} />}
         {tab === 'controls' && <Controls data={data} reload={reload} />}
+        <div className="mt-6 px-1"><SuperLock /></div>
       </main>
     </div>
   );
+}
+
+function SuperLock() {
+  const [id, setId] = useState(null);
+  useEffect(() => { supabase.auth.getSession().then(({ data }) => setId(data.session?.user.id)); }, []);
+  return <AppLockSwitch user={id ? { id } : null} appName="O2 Super Admin" />;
 }
 
 function Devices({ data, reload }) {

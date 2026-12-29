@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { LogOut, Moon, RefreshCw, Wallet, ClipboardList, Users, RotateCcw, ChevronRight, CloudUpload, Bell, Package, Truck, BarChart3, Receipt, Boxes, ClipboardCheck, MessageSquareText, KeyRound, Contact } from 'lucide-react';
 import { notifyState, askNotify } from '../lib/notify';
+import { AppLockSwitch } from '../components/AppLock';
 import { Card, PageHead, Button, Avatar, Toggle, Modal, Field, Input } from '../components/ui';
 import { useStore, useMe, sync, signOut, savePrefs, api } from '../data/store';
 import { friendly } from '../lib/supabase';
@@ -9,7 +10,7 @@ import { toast } from '../components/toast';
 import { pinOk } from '../lib/format';
 import { useMaps } from '../lib/useData';
 import { ROLES } from '../data/tables';
-import { DEMO, VIDEO, APP_NAME, COMPANY } from '../config';
+import { DEMO, VIDEO, APP_NAME, APP_SHORT, COMPANY } from '../config';
 import { PAGE_FEATURE } from '../lib/features';
 import { demo } from '../data/demo';
 import { clearSaved } from '../lib/idbStorage';
@@ -66,6 +67,7 @@ export default function More() {
       <NotifyCard />
       <Card className="px-4">
         <Toggle checked={!!dark} onChange={(d) => savePrefs({ dark: d })} label={<span className="flex items-center gap-2"><Moon className="h-4 w-4" />Dark mode</span>} />
+        <AppLockSwitch user={me} appName={APP_SHORT} />
       </Card>
       <div className="grid gap-2">
         {(!DEMO || VIDEO) && me.role === 'manager' && <ShopStaff me={me} />}
